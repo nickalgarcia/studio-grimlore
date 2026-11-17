@@ -87,18 +87,21 @@ export async function generateSessionPrep(
   const sections: string[] = [`CAMPAIGN: ${campaignName}`];
 
   if (campaignDescription) sections.push(`PREMISE: ${campaignDescription}`);
-  if (campaignSummary) sections.push(`STORY SO FAR:\n${campaignSummary.slice(0, 800)}`);
+  // These caps match what prep-draft-dialog.tsx sends. They used to be far
+  // tighter (800 / 200 / 150), which threw away most of a character's backstory
+  // and the NPC's "wants" before the model ever saw them.
+  if (campaignSummary) sections.push(`STORY SO FAR:\n${campaignSummary.slice(0, 4_000)}`);
   if (sessionLog) sections.push(`RECENT SESSIONS:\n${sessionLog}`);
 
   if (characters?.length) {
     sections.push(`PLAYER CHARACTERS:\n${characters
-      .map(c => `• ${c.name}${c.class ? ` (${c.class})` : ''}${c.backstory ? `: ${c.backstory.slice(0, 200)}` : ''}`)
+      .map(c => `• ${c.name}${c.class ? ` (${c.class})` : ''}${c.backstory ? `: ${c.backstory.slice(0, 1_500)}` : ''}`)
       .join('\n')}`);
   }
 
   if (activeNpcs?.length) {
     sections.push(`ACTIVE NPCs:\n${activeNpcs
-      .map(n => `• ${n.name}${n.description ? `: ${n.description.slice(0, 150)}` : ''}`)
+      .map(n => `• ${n.name}${n.description ? `: ${n.description.slice(0, 1_000)}` : ''}`)
       .join('\n')}`);
   }
 
