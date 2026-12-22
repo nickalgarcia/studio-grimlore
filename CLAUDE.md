@@ -71,6 +71,9 @@ src/firebase/storage.ts          image upload (re-encoded to WebP); storage.rule
 src/components/codex/            use-codex-entries (merges every collection into CodexEntry[]), detail/dialog
 src/components/combat-tracker.tsx  combat SET UP sheet contents; state is in table/use-combat.ts
 src/components/markdown.tsx      safe renderer for AI output (builds React nodes; no innerHTML)
+src/components/shared/reveal.tsx  blur-until-tapped, for anything the players mustn't read off the screen
+src/lib/claude-update.ts         "Update from Claude": diff a JSON file against the campaign; -write.ts applies it.
+                                 File format: docs/UPDATE-FROM-CLAUDE.md (keep in step)
 src/firebase/                    provider, useCollection/useDoc/useMemoFirebase, non-blocking writes, error emitter
 src/firebase/require-user.ts     server-only auth gate for AI entry points (admin.ts verifies the token)
 src/lib/types.ts                 every Firestore document type

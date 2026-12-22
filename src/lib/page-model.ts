@@ -19,6 +19,8 @@ export type PageSection = {
   text: string;
   /** The section about the present: labelled in spot. */
   now?: boolean;
+  /** The players can see the screen: blurred until the DM taps it. */
+  hidden?: boolean;
 };
 
 export type PageModel = {
@@ -65,8 +67,8 @@ export function splitLede(text: string | undefined, max = 280): { lede?: string;
 const tag = (text: string | undefined, tone: Tone = 'mute'): PageTag[] => (text ? [{ text: text.toUpperCase(), tone }] : []);
 const fact = (key: string, value: string | number | undefined | null): PageFact[] =>
   value === undefined || value === null || value === '' ? [] : [{ key, value: String(value) }];
-const section = (label: string, text: string | undefined, now = false): PageSection[] =>
-  text?.trim() ? [{ label, text: text.trim(), ...(now ? { now } : {}) }] : [];
+const section = (label: string, text: string | undefined, flags: Pick<PageSection, 'now' | 'hidden'> = {}): PageSection[] =>
+  text?.trim() ? [{ label, text: text.trim(), ...flags }] : [];
 
 const THREAD_TONE = { live: 'spot', seeded: 'sand', cold: 'mute' } as const;
 
@@ -87,8 +89,12 @@ export function buildPageModel(kind: PageKind, source: unknown): PageModel {
           ...(n.status && n.status !== 'Active' ? tag(n.status, n.status === 'Dead' ? 'spot' : 'mute') : []),
         ],
         sections: [
-          ...section('Wants · now', n.wants, true), ...section('Knows', n.knows), ...section('Who they are', rest),
-          ...section('Look', n.look),
+          ...section('Wants · now', n.wants, { now: true, hidden: true }),
+          ...section('Knows', n.knows, { hidden: true }),
+          ...section('Who they are', rest),
+          // An NPC's Look is written for the art generator and can give them
+          // away ("skin gone ashen in death"). A PC's Look is their player's.
+          ...section('Look', n.look, { hidden: true }),
         ],
         secret: n.secret?.trim() || undefined,
         history: n.history?.length ? n.history : undefined,
@@ -108,7 +114,7 @@ export function buildPageModel(kind: PageKind, source: unknown): PageModel {
         lede,
         tags: [...tag('Party'), ...tag(c.class), ...tag(c.species)],
         sections: [
-          ...section('Backstory', rest), ...section("How they've changed", c.developmentLog, true),
+          ...section('Backstory', rest), ...section("How they've changed", c.developmentLog, { now: true }),
           ...section('Look', c.look),
         ],
         historyLabel: 'With the party',
@@ -147,9 +153,9 @@ export function buildPageModel(kind: PageKind, source: unknown): PageModel {
         lede,
         tags: [...tag('Faction'), ...tag(f.disposition, dispositionTone(f.disposition))],
         sections: [
-          ...section('Agenda · now', f.currentAgenda, true),
+          ...section('Agenda · now', f.currentAgenda, { now: true, hidden: true }),
           ...section('Where it is', f.homeBase),
-          ...section('What they know', f.whatTheyKnow),
+          ...section('What they know', f.whatTheyKnow, { hidden: true }),
           ...section("What's known", rest),
         ],
         historyLabel: "How it's unfolded",
@@ -170,7 +176,7 @@ export function buildPageModel(kind: PageKind, source: unknown): PageModel {
           ...(t.pullNext ? tag('Pulling next', 'spot') : []),
         ],
         sections: [
-          ...section('Where it stands', t.body?.whereItStands, true),
+          ...section('Where it stands', t.body?.whereItStands, { now: true }),
           ...section('What each side offers', t.body?.whatEachSideOffers),
         ],
         secret: t.secret?.trim() || undefined,

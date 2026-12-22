@@ -44,6 +44,8 @@ export type CampaignContextValue = {
   /** Latest played + 1. There is no placeholder document for it (plan D4). */
   nextIssueNumber: number;
   prep: SessionPrepState | null;
+  /** `prep: null` means "none yet" only once this is false. */
+  prepLoading: boolean;
 
   /** The newest scene is the current one. */
   scene: WithId<Scene> | null;
@@ -51,6 +53,8 @@ export type CampaignContextValue = {
 
   /** House rules plus the 5e core, with pinned / tonight state. Per user. */
   rules: Rule[];
+  /** While true, `rules` holds only the core rules. */
+  rulesLoading: boolean;
 
   matcher: Matcher;
   /** Canonical names a drafted recap may [[link]]: every entity and thread title. */
@@ -139,14 +143,14 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
 
   const codex = useCodexEntries(activeCampaign);
   const { data: threads } = useThreads(campaignId);
-  const { rules } = useRules();
+  const { rules, isLoading: rulesLoading } = useRules();
   const { data: scene } = useCurrentScene(campaignId);
 
   const prepRef = useMemoFirebase(() => {
     if (!user || !campaignId) return null;
     return doc(firestore, 'users', user.uid, 'campaigns', campaignId, 'sessionPrep', 'current');
   }, [user, firestore, campaignId]);
-  const { data: prep } = useDoc<SessionPrepState>(prepRef);
+  const { data: prep, isLoading: prepLoading } = useDoc<SessionPrepState>(prepRef);
 
   const onStage = React.useMemo(() => {
     const ids = new Set(scene?.onStageNpcIds ?? []);
@@ -201,8 +205,8 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
   // in a profile.
   const value: CampaignContextValue = {
     ...list,
-    codex, threads, issues, latestIssue, nextIssueNumber, prep: prep ?? null,
-    scene, onStage, rules,
+    codex, threads, issues, latestIssue, nextIssueNumber, prep: prep ?? null, prepLoading,
+    scene, onStage, rules, rulesLoading,
     matcher, linkNames, mentions, lanes, live, combat, hrefForEntryId,
   };
 

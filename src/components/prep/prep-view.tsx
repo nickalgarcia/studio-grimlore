@@ -123,6 +123,10 @@ function SceneCard({
 
   const cliff = scene.role === 'cliffhanger';
   const beat = index === 0 && alt && prep.alternateOpening ? prep.alternateOpening : scene.beat;
+  // Named, never quoted: the players can see this screen too.
+  const carries = [
+    scene.constraint && 'constraint', scene.pressure && 'pressure', scene.wayOut && 'way out', scene.secret && 'secret',
+  ].filter(Boolean).join(' · ');
   const cast = scene.castIds
     .map(id => codex.entries.find(e => e.id === id))
     .filter(Boolean);
@@ -141,6 +145,10 @@ function SceneCard({
       name: scene.title,
       ...(location ? { location } : {}),
       ...(timeOfDay ? { timeOfDay } : {}),
+      ...(scene.constraint ? { constraint: scene.constraint } : {}),
+      ...(scene.pressure ? { pressure: scene.pressure } : {}),
+      ...(scene.wayOut ? { wayOut: scene.wayOut } : {}),
+      ...(scene.secret ? { secret: scene.secret } : {}),
       onStageNpcIds: npcIds,
       sessionNumber: nextIssueNumber,
       sceneNumber: index + 1,
@@ -209,6 +217,7 @@ function SceneCard({
               ⇄ {alt ? 'BACK TO FIRST OPENING' : 'TRY ALTERNATE OPENING'}
             </button>
           )}
+          {carries && <MonoLabel className="text-mute">Stages with {carries}</MonoLabel>}
           {cast.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1 mt-auto">
               {cast.map(e => {

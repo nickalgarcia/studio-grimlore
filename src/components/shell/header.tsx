@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useCampaign } from '@/components/campaign/campaign-provider';
 import { CampaignSwitcher } from '@/components/campaign-switcher';
 import { ObsidianImportDialog } from '@/components/obsidian-import-dialog';
+import { ClaudeUpdateDialog } from '@/components/claude-update-dialog';
 import { RosterImportDialog } from '@/components/roster-import-dialog';
 import { CampaignOverview } from '@/components/forge/campaign-overview';
 import { ArtDirectionDialog } from '@/components/art/art-direction-dialog';
@@ -38,6 +39,7 @@ export function Header() {
   const { campaigns, activeCampaign, setActiveCampaignId, nextIssueNumber, codex } = useCampaign();
   const [importOpen, setImportOpen] = React.useState(false);
   const [rosterOpen, setRosterOpen] = React.useState(false);
+  const [updateOpen, setUpdateOpen] = React.useState(false);
   const [overviewOpen, setOverviewOpen] = React.useState(false);
   const [artOpen, setArtOpen] = React.useState(false);
 
@@ -68,6 +70,7 @@ export function Header() {
             campaigns={campaigns ?? []}
             activeCampaignId={activeCampaign?.id ?? null}
             onSelect={setActiveCampaignId}
+            onUpdateFromClaude={() => setUpdateOpen(true)}
             onImportObsidian={() => setImportOpen(true)}
             onImportRoster={() => setRosterOpen(true)}
             onOverview={() => setOverviewOpen(true)}
@@ -114,6 +117,10 @@ export function Header() {
         // Keyed by campaign so switching campaigns drops a half-finished preview
         // that was matched against the other campaign's entities.
         <RosterImportDialog key={activeCampaign.id} open={rosterOpen} onOpenChange={setRosterOpen} />
+      )}
+      {activeCampaign && (
+        // Keyed for the same reason: a preview belongs to the campaign it was compared with.
+        <ClaudeUpdateDialog key={`update-${activeCampaign.id}`} open={updateOpen} onOpenChange={setUpdateOpen} />
       )}
       {activeCampaign && (
         <Dialog open={overviewOpen} onOpenChange={setOverviewOpen}>

@@ -11,6 +11,7 @@ import { RecapText } from '@/components/issue/recap-text';
 import { PageDraft, type DraftableKind } from '@/components/page/page-draft';
 import { usePutOnStage } from '@/components/page/use-put-on-stage';
 import { ImageSlot } from '@/components/shared/image-slot';
+import { Reveal } from '@/components/shared/reveal';
 import { MonoLabel, SectionHeader } from '@/components/shared/section-header';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -41,7 +42,9 @@ function SecretBox({ text }: { text: string }) {
       <span className="absolute -top-[15px] left-[18px] -rotate-2 bg-spot text-spot-on px-2 py-0.5 font-headline font-black text-[17px] tracking-[0.12em]">
         DM EYES ONLY
       </span>
-      <p className="text-[19px] leading-[1.55] whitespace-pre-line">{text}</p>
+      <Reveal label="Secret" buttonClassName="text-spot">
+        <p className="text-[19px] leading-[1.55] whitespace-pre-line">{text}</p>
+      </Reveal>
     </div>
   );
 }
@@ -222,14 +225,19 @@ export function PageView({
 
       <div className="flex flex-wrap gap-[52px]">
         <article className="flex-[1.5_1_480px] max-w-[68ch] flex flex-col gap-[30px]">
-          {model.sections.map(s => (
+          {model.sections.map(s => s.hidden ? (
+            // Keyed by page too, so opening another page hides it again.
+            <Reveal key={`${kind}:${id}:${s.label}`} label={s.label} buttonClassName={s.now ? 'text-spot' : 'text-mute'}>
+              <RecapText content={s.text} self={ref ?? undefined} className="text-[20px] leading-[1.6]" />
+            </Reveal>
+          ) : (
             <section key={s.label} className="flex flex-col gap-1.5">
               <MonoLabel className={s.now ? 'text-spot' : 'text-mute'}>{s.label}</MonoLabel>
               <RecapText content={s.text} self={ref ?? undefined} className="text-[20px] leading-[1.6]" />
             </section>
           ))}
 
-          {model.secret && <SecretBox text={model.secret} />}
+          {model.secret && <SecretBox key={`${kind}:${id}`} text={model.secret} />}
 
           {model.isStub && (
             model.draftable && ref

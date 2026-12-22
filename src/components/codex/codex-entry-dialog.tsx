@@ -80,6 +80,7 @@ function fieldsFor(kind: CodexKind, factions: Faction[]): FieldDef[] {
         { name: 'wants', label: 'Wants (this scene)', type: 'textarea', placeholder: 'What are they trying to get right now?' },
         { name: 'knows', label: 'Knows (this scene)', type: 'textarea', placeholder: 'What do they currently know?' },
         { name: 'look', label: 'Look (for generated art)', type: 'textarea', placeholder: 'Head to toe: species, skin tone, build, face, hair, clothing or armour, signature gear. e.g. Deep brown skin, blindfolded, dark worn lamellar armour, topknot, katana at the hip.' },
+        { name: 'secret', label: 'Secret (DM only)', type: 'textarea', placeholder: 'What the players must not know. Hidden on the page until you tap it.' },
       ];
     case 'place':
       return [

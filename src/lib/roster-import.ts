@@ -298,7 +298,7 @@ const KIND_NOUN: Record<MentionKind, string> = {
  * mentions.ts: a `[[link]]` goes to the kind that comes first in
  * KIND_PRIORITY, and auto-detection skips a name two pages claim.
  */
-function sharedNameWarning(name: string, kind: ImportKind, others: readonly MentionTarget[]): string {
+export function sharedNameWarning(name: string, kind: MentionKind, others: readonly MentionTarget[]): string {
   const rank = (k: MentionKind) => KIND_PRIORITY.indexOf(k);
   const top = [...others].sort((a, b) => rank(a.ref.kind) - rank(b.ref.kind))[0];
   const link = rank(kind) < rank(top.ref.kind)
