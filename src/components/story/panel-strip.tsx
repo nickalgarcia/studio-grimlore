@@ -299,6 +299,7 @@ export function IssueStrip({ issue, size = 'sm' }: { issue: WithId<Session>; siz
         caption={generating !== null ? beats[generating]?.caption : undefined}
         context={[issueTitle(issue), issue.logline, recap].filter(Boolean).join('\n\n')}
         suggestedCast={castIdsOf(mentions.byIssue.get(issue.sessionNumber)?.refs)}
+        currentUrl={generating !== null ? beats[generating]?.imageUrl : undefined}
         onUse={file => onImage(generating ?? 0, file)}
       />
       <button

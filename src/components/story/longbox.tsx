@@ -128,6 +128,7 @@ export function Longbox({ selected, onSelect }: { selected: number | null; onSel
         title={generating.title?.trim() ? `Issue #${generating.sessionNumber}: ${generating.title.trim()}` : issueTitle(generating)}
         context={[generating.logline, recapOf(generating)].filter(Boolean).join('\n\n')}
         suggestedCast={castIdsOf(mentions.byIssue.get(generating.sessionNumber)?.refs)}
+        currentUrl={generating.coverUrl}
         onUse={uploadCover(generating)}
       />
     )}

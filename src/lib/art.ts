@@ -44,6 +44,26 @@ export const MAX_CAST = 4;
 /** Approved images the model copies the look of. Two is plenty and keeps requests small. */
 export const MAX_STYLE_REFS = 2;
 
+/** Places a scene can be set in: their pages go to the brief, their pictures to the image model. */
+export const MAX_PLACES = 2;
+
+const STORAGE_HOST = 'firebasestorage.googleapis.com';
+
+/**
+ * Whether the art route will fetch this picture: a Firebase Storage object
+ * under the caller's own `users/{uid}/` folder, and nothing else (see
+ * `generate-art-flow.ts`). The server enforces it; the dialog asks first, so
+ * it doesn't offer to change saved art the route would refuse.
+ */
+export function isOwnStorageUrl(raw: string, uid: string): boolean {
+  let url: URL;
+  try { url = new URL(raw); } catch { return false; }
+  const match = url.pathname.match(/^\/v0\/b\/[^/]+\/o\/([^/]+)$/);
+  let objectPath = '';
+  try { objectPath = match ? decodeURIComponent(match[1]) : ''; } catch { /* stays empty */ }
+  return url.protocol === 'https:' && url.hostname === STORAGE_HOST && objectPath.startsWith(`users/${uid}/`);
+}
+
 /** Used until the DM writes their own in Art direction. */
 export const DEFAULT_ART_STYLE =
   'Modern fantasy comic art: bold ink linework, dramatic lighting, rich but limited colours, '

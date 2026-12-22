@@ -289,7 +289,10 @@ export function PageView({
               context={[
                 model.name,
                 model.lede,
-                ...model.sections.map(s => `${s.label}: ${s.text}`),
+                // Hidden sections (wants, knows, agenda) stay out: the brief and the
+                // art both end up where the players can see them. The Look is
+                // hidden too, but it is written for the art (`forArt`).
+                ...model.sections.filter(s => !s.hidden || s.forArt).map(s => `${s.label}: ${s.text}`),
                 ...artExcerpts.map(e => `Issue #${e.session}: ${e.text}`),
               ].filter(Boolean).join('\n\n')}
               // A portrait starts with the character themself selected: their
@@ -297,6 +300,7 @@ export function PageView({
               // keeps the face and moves it into the house style.
               defaultCast={PAGE_ART[kind] === 'portrait' ? [id] : undefined}
               suggestedCast={castIdsOf(ref ? [ref, ...related] : related)}
+              currentUrl={model.image?.url}
               onUse={onImage}
             />
           )}

@@ -139,7 +139,8 @@ Spec: `design_handoff_grimlore_directors_cut/README.md` (authoritative; match it
 - The model id lives in one place: `CLAUDE_MODEL` in `src/ai/anthropic-client.ts`. The image model's is
   `GEMINI_IMAGE_MODEL` in `src/ai/gemini-client.ts`.
 - Generated art is stateless on Gemini's side: every request resends the campaign's `artStyle`,
-  `styleRefUrls` and the chosen characters' portraits and `look`. The route fetches reference images
+  `styleRefUrls`, the chosen characters' portraits and `look`, and a scene's place pictures. A "change just this"
+  request sends the picture itself instead of the brief, style and places. The route fetches reference images
   itself and only from the caller's own `users/{uid}/` Storage folder; keep that check.
 - Each flow owns a Zod input schema. Give every string/array a `.max()`; inputs are paid for per token.
 - Render model output with `<Markdown>`, never `dangerouslySetInnerHTML`.
