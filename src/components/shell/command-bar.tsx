@@ -35,6 +35,8 @@ type Candidate = {
   href: string;
   /** Searched after the title, at a lower score: recap text, descriptions. */
   body?: string;
+  /** `body` is hidden on the page (wants, knows), so results must not quote it. */
+  bodyHidden?: boolean;
 };
 
 /**
@@ -140,6 +142,7 @@ export function CommandBar() {
         type: DISPLAY_KIND[kind],
         href: pageHref({ kind, id: e.id }),
         body: [e.wants, e.knows].filter(Boolean).join(' '),
+        bodyHidden: true,
       });
     }
     for (const t of threads ?? []) {
@@ -200,7 +203,9 @@ export function CommandBar() {
         glyph: c.glyph,
         title: c.title,
         // A body-only match explains itself with the matching text.
-        subtitle: s === 1 && c.body ? snippetAround(c.body, q) : c.subtitle,
+        subtitle: s === 1 && c.body
+          ? (c.bodyHidden ? 'Found in what they want or know' : snippetAround(c.body, q))
+          : c.subtitle,
         type: c.type,
         run: () => go(c.href),
       }));

@@ -12,7 +12,7 @@ import { CampaignManager } from '@/components/campaign-manager';
 import { MigrateDialog } from '@/components/migrate-dialog';
 import { needsMigration } from '@/lib/migrate';
 import { signOutUser, useAuth, useUser } from '@/firebase';
-import { ArrowUpCircle, BookOpen, Check, ChevronDown, LayoutGrid, LogOut, Palette, Upload, Users } from 'lucide-react';
+import { ArrowUpCircle, BookOpen, Check, ChevronDown, FileDiff, LayoutGrid, LogOut, Palette, Upload, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Campaign } from '@/lib/types';
 
@@ -25,11 +25,13 @@ import type { Campaign } from '@/lib/types';
  * upgrade, and sign-out.
  */
 export function CampaignSwitcher({
-  campaigns, activeCampaignId, onSelect, onImportObsidian, onImportRoster, onOverview, onArtDirection,
+  campaigns, activeCampaignId, onSelect, onUpdateFromClaude, onImportObsidian, onImportRoster, onOverview, onArtDirection,
 }: {
   campaigns: Campaign[];
   activeCampaignId: string | null;
   onSelect: (id: string | null) => void;
+  /** Changes planned in a chat with Claude, as one file. */
+  onUpdateFromClaude?: () => void;
   /** The Codex screen that held the import is gone; it waits here for the wordmark menu design. */
   onImportObsidian?: () => void;
   /** Bulk NPCs / places / factions from spreadsheet rows. */
@@ -92,6 +94,12 @@ export function CampaignSwitcher({
             <DropdownMenuItem onSelect={onArtDirection} className="gap-2">
               <Palette className="h-3.5 w-3.5" />
               Art direction…
+            </DropdownMenuItem>
+          )}
+          {active && onUpdateFromClaude && (
+            <DropdownMenuItem onSelect={onUpdateFromClaude} className="gap-2">
+              <FileDiff className="h-3.5 w-3.5" />
+              Update from Claude…
             </DropdownMenuItem>
           )}
           {active && onImportObsidian && (

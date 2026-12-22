@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useCampaign } from '@/components/campaign/campaign-provider';
+import { Reveal } from '@/components/shared/reveal';
 import { MonoLabel, SectionHeader } from '@/components/shared/section-header';
 import { LiveNotes } from '@/components/table/live-notes';
 import { useSceneWriter } from '@/firebase';
@@ -132,8 +133,18 @@ export function SceneColumn({ onEditScene, onNewScene }: { onEditScene: () => vo
                     <span className="font-headline font-black text-[22px] leading-none">{n.name}</span>
                     <DispositionChip d={n.disposition} />
                   </div>
-                  {n.wants && <p className="text-[16px] leading-snug"><MonoLabel className="text-spot mr-1.5">Wants</MonoLabel>{n.wants}</p>}
-                  {n.knows && <p className="text-[16px] leading-snug"><MonoLabel className="text-mute mr-1.5">Knows</MonoLabel>{n.knows}</p>}
+                  {(n.wants || n.knows) && (
+                    // Above the card-wide link, so tapping reveals instead of opening the page.
+                    <Reveal
+                      key={`${scene?.id}:${n.id}`}
+                      label={[n.wants && 'Wants', n.knows && 'Knows'].filter(Boolean).join(' + ')}
+                      className="relative z-[1]"
+                      buttonClassName="py-1 text-mute"
+                    >
+                      {n.wants && <p className="text-[16px] leading-snug"><MonoLabel className="text-spot mr-1.5">Wants</MonoLabel>{n.wants}</p>}
+                      {n.knows && <p className="text-[16px] leading-snug"><MonoLabel className="text-mute mr-1.5">Knows</MonoLabel>{n.knows}</p>}
+                    </Reveal>
+                  )}
                 </div>
                 {scene && (
                   <button

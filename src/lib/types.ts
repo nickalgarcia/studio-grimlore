@@ -294,6 +294,14 @@ export type PrepScene = {
   /** NPC or PC ids. The flow emits names; the client maps them to ids. */
   castIds: string[];
   imageUrl?: string;
+  /**
+   * What the Table's scene panels will show once this is staged. Only "Update
+   * from Claude" fills these in; the co-pilot's draft doesn't.
+   */
+  constraint?: string;
+  pressure?: string;
+  wayOut?: string;
+  secret?: string;
 };
 
 /**
