@@ -21,6 +21,11 @@ export type PageSection = {
   now?: boolean;
   /** The players can see the screen: blurred until the DM taps it. */
   hidden?: boolean;
+  /**
+   * Written for the art generator (a Look), so a drafted art brief gets it
+   * even when it is hidden. Other hidden sections stay out of the brief.
+   */
+  forArt?: boolean;
 };
 
 export type PageModel = {
@@ -67,7 +72,7 @@ export function splitLede(text: string | undefined, max = 280): { lede?: string;
 const tag = (text: string | undefined, tone: Tone = 'mute'): PageTag[] => (text ? [{ text: text.toUpperCase(), tone }] : []);
 const fact = (key: string, value: string | number | undefined | null): PageFact[] =>
   value === undefined || value === null || value === '' ? [] : [{ key, value: String(value) }];
-const section = (label: string, text: string | undefined, flags: Pick<PageSection, 'now' | 'hidden'> = {}): PageSection[] =>
+const section = (label: string, text: string | undefined, flags: Pick<PageSection, 'now' | 'hidden' | 'forArt'> = {}): PageSection[] =>
   text?.trim() ? [{ label, text: text.trim(), ...flags }] : [];
 
 const THREAD_TONE = { live: 'spot', seeded: 'sand', cold: 'mute' } as const;
@@ -94,7 +99,7 @@ export function buildPageModel(kind: PageKind, source: unknown): PageModel {
           ...section('Who they are', rest),
           // An NPC's Look is written for the art generator and can give them
           // away ("skin gone ashen in death"). A PC's Look is their player's.
-          ...section('Look', n.look, { hidden: true }),
+          ...section('Look', n.look, { hidden: true, forArt: true }),
         ],
         secret: n.secret?.trim() || undefined,
         history: n.history?.length ? n.history : undefined,
@@ -115,7 +120,7 @@ export function buildPageModel(kind: PageKind, source: unknown): PageModel {
         tags: [...tag('Party'), ...tag(c.class), ...tag(c.species)],
         sections: [
           ...section('Backstory', rest), ...section("How they've changed", c.developmentLog, { now: true }),
-          ...section('Look', c.look),
+          ...section('Look', c.look, { forArt: true }),
         ],
         historyLabel: 'With the party',
         facts: [

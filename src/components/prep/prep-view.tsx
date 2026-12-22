@@ -113,7 +113,7 @@ function SceneCard({
   prep: Prep;
   onSave: (next: PrepScene) => Promise<void> | void;
 }) {
-  const { activeCampaign, codex, nextIssueNumber } = useCampaign();
+  const { activeCampaign, codex, matcher, nextIssueNumber } = useCampaign();
   const { upload, remove } = useImageUpload(activeCampaign?.id);
   const { createScene } = useSceneWriter(activeCampaign?.id);
   const { toast } = useToast();
@@ -130,6 +130,16 @@ function SceneCard({
   const cast = scene.castIds
     .map(id => codex.entries.find(e => e.id === id))
     .filter(Boolean);
+
+  // The places "where" names: their pages for the art brief, their pictures
+  // for the image model, so a place keeps its look. Only while the
+  // dialog is open, and never the scene's own secret or pressure.
+  const placeIds = generating
+    ? new Set(matcher.scan(scene.where ?? '', { ignoreCase: true }).hits.filter(h => h.ref.kind === 'place').map(h => h.ref.id))
+    : new Set<string>();
+  const places = (codex.raw.locations ?? [])
+    .filter(l => placeIds.has(l.id) && (l.description?.trim() || l.imageUrl))
+    .map(l => ({ id: l.id, name: l.name, description: l.description?.trim() ?? '', imageUrl: l.imageUrl }));
 
   const onImage = async (file: File) => {
     const url = await upload(file, 'prep', `scene-${index}`);
@@ -186,7 +196,9 @@ function SceneCard({
         title={`Scene ${index + 1} · ${scene.title || ROLE_LABEL[scene.role]}`}
         initialBrief={[scene.where, scene.beat].filter(s => s?.trim()).join('. ')}
         context={[scene.title, scene.where && `Where: ${scene.where}`, scene.beat].filter(Boolean).join('\n')}
+        places={places}
         suggestedCast={scene.castIds}
+        currentUrl={scene.imageUrl}
         onUse={onImage}
       />
       {editing ? (
@@ -322,6 +334,7 @@ export function PrepView() {
             ...scenes.filter(s => s.role === 'open' || s.role === 'pressure').map(s => [s.title, s.where, s.beat].filter(Boolean).join(' · ')),
           ].filter(Boolean).join('\n')}
           suggestedCast={[...new Set(scenes.flatMap(s => s.castIds))]}
+          currentUrl={state?.coverUrl}
           onUse={onCover}
         />
 

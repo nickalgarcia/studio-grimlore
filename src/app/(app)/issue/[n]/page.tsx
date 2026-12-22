@@ -218,6 +218,7 @@ function Issue() {
         title={issue.title?.trim() ? `Issue #${issue.sessionNumber}: ${issue.title.trim()}` : issueTitle(issue)}
         context={[issue.logline, recap].filter(Boolean).join('\n\n')}
         suggestedCast={castIdsOf(idx?.refs)}
+        currentUrl={issue.coverUrl}
         onUse={onCover}
       />
 
