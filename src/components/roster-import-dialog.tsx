@@ -159,7 +159,7 @@ export function RosterImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[88vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-3xl max-h-[88dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-headline text-xl uppercase tracking-wide">Import roster</DialogTitle>
           <DialogDescription>
@@ -225,7 +225,7 @@ export function RosterImportDialog({
                 value={text}
                 onChange={e => { setText(e.target.value); setFileName(null); setError(null); }}
                 placeholder={'Copy the cells from your spreadsheet, header row included, and paste them here.'}
-                className="min-h-[180px] font-mono text-[12px]"
+                className="min-h-[180px] font-mono text-[12px] touch:text-[16px]"
               />
               <p className="text-[12px] text-mute">
                 Reads these columns by header name, in any order: {COLUMNS_READ[kind]}. Separate aliases with

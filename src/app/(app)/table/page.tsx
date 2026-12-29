@@ -30,6 +30,7 @@ export default function TablePage() {
  * The live console: exactly the viewport under the header, never taller, so
  * the party dock is always on screen. Live bar and turn strip on top, scene
  * and co-pilot side by side (only the scene column scrolls), dock at the foot.
+ * A phone on its side is too short for that, so there the page scrolls (`short:`).
  */
 function Table() {
   const router = useRouter();
@@ -74,30 +75,31 @@ function Table() {
   const sceneLine = scene ? `Scene ${scene.sceneNumber ?? ''} — ${scene.name}${scene.timeOfDay ? ` · ${scene.timeOfDay}` : ''}` : null;
 
   return (
-    <div className="h-[calc(100vh-64px)] flex flex-col">
+    <div className="h-[calc(100dvh-var(--header-h))] short:h-auto flex flex-col">
       {/* ── Live bar ── */}
-      <div className="flex-none flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-2.5 bg-spot text-spot-on font-headline font-extrabold text-[19px] uppercase">
-        <span>{running ? '● Live' : '○ Ready'} · Issue #{nextIssueNumber}</span>
-        {sceneLine && <span className="truncate min-w-0">{sceneLine}</span>}
-        <span className="flex-1" />
-        <ElapsedClock startedAt={live.startedAt} className="font-mono font-bold text-[14px] tracking-[0.12em]" />
+      <div className="flex-none flex flex-wrap items-center gap-x-2 md:gap-x-5 gap-y-2 px-4 md:px-6 py-2 md:py-2.5 bg-spot text-spot-on font-headline font-extrabold text-[19px] uppercase">
+        <span>{running ? '● Live' : '○ Ready'} · <span className="max-md:hidden">Issue </span>#{nextIssueNumber}</span>
+        {/* Below laptop width the scene's own heading, just under this bar, says it. */}
+        {sceneLine && <span className="max-[1099px]:hidden truncate min-w-0">{sceneLine}</span>}
+        <span className="flex-1 max-md:-ml-2" />
+        <ElapsedClock startedAt={live.startedAt} className="font-mono font-bold text-[14px] max-md:tracking-normal tracking-[0.12em]" />
         <button
           type="button"
           aria-pressed={narrow ? sheetOpen : copilot}
           onClick={() => (narrow ? setSheetOpen(true) : toggleCopilot())}
           className={cn(
-            'h-8 px-3 border-2 border-spot-on font-mono font-bold text-[12px] tracking-[0.14em]',
+            'h-8 touch:h-10 px-2 md:px-3 border-2 border-spot-on font-mono font-bold text-[12px] max-md:tracking-[0.06em] tracking-[0.14em]',
             (narrow ? sheetOpen : copilot) && 'bg-spot-on text-spot',
           )}
         >
           {GLYPH.copilot} CO-PILOT
         </button>
         {running ? (
-          <button type="button" onClick={() => setEnding(true)} className="h-8 px-3 border-2 border-spot-on font-mono font-bold text-[12px] tracking-[0.14em] hover:bg-spot-on hover:text-spot">
-            END SESSION
+          <button type="button" onClick={() => setEnding(true)} aria-label="End session" className="h-8 touch:h-10 px-2.5 md:px-3 border-2 border-spot-on font-mono font-bold text-[12px] tracking-[0.14em] hover:bg-spot-on hover:text-spot">
+            END<span className="max-md:hidden"> SESSION</span>
           </button>
         ) : (
-          <button type="button" onClick={live.start} className="h-8 px-3 bg-spot-on text-spot font-mono font-bold text-[12px] tracking-[0.14em]">
+          <button type="button" onClick={live.start} className="h-8 touch:h-10 px-3 bg-spot-on text-spot font-mono font-bold text-[12px] tracking-[0.14em]">
             START ▶
           </button>
         )}
@@ -107,8 +109,8 @@ function Table() {
 
       {/* grid-rows-[minmax(0,1fr)] is load-bearing: without it the row grows to
           its tallest child and pushes the party dock off screen. */}
-      <div className="flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(0,1fr)_auto]">
-        <div className="min-h-0 overflow-y-auto">
+      <div className="flex-1 min-h-0 short:flex-none grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(0,1fr)_auto]">
+        <div className="min-h-0 overflow-y-auto short:overflow-visible">
           <SceneColumn onEditScene={() => setSceneDialog('edit')} onNewScene={() => setSceneDialog('new')} />
         </div>
         {!narrow && copilot && (
@@ -131,7 +133,7 @@ function Table() {
       )}
 
       <Sheet open={setupOpen} onOpenChange={setSetupOpen}>
-        <SheetContent side="right" className="w-[min(760px,100vw)] sm:max-w-none overflow-y-auto">
+        <SheetContent side="right" className="w-[min(760px,100vw)] sm:max-w-none p-4 sm:p-6 overflow-y-auto">
           <SheetHeader className="sr-only">
             <SheetTitle>Set up combat</SheetTitle>
             <SheetDescription>Add combatants, roll initiative and track HP and conditions.</SheetDescription>

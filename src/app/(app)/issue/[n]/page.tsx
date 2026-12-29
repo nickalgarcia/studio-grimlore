@@ -174,8 +174,8 @@ function Issue() {
                     // Found by name, without a [[link]]. The DM keeps or drops it.
                     <div className="col-start-2 col-span-2 flex flex-wrap items-center gap-x-3 font-mono font-bold text-[11px] tracking-[0.14em]">
                       <span className="text-mute">FOUND BY NAME</span>
-                      <button type="button" onClick={() => setMentionOverride(issue.id, ref, 'confirm')} className="hover:text-spot">✓ KEEP</button>
-                      <button type="button" onClick={() => setMentionOverride(issue.id, ref, 'ignore')} className="hover:text-spot">✕ NOT THIS</button>
+                      <button type="button" onClick={() => setMentionOverride(issue.id, ref, 'confirm')} className="tap hover:text-spot">✓ KEEP</button>
+                      <button type="button" onClick={() => setMentionOverride(issue.id, ref, 'ignore')} className="tap hover:text-spot">✕ NOT THIS</button>
                     </div>
                   )}
                 </div>

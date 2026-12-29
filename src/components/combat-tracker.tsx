@@ -79,12 +79,12 @@ const HpControl = React.memo(function HpControl({
   };
 
   return (
-    <div className="flex items-center gap-2 min-w-[140px]">
+    <div className="max-sm:order-2 flex items-center gap-2 min-w-[140px]">
       <button
         type="button"
         aria-label="Decrease hit points by 1"
         onClick={() => onChange(Math.max(0, currentHp - 1))}
-        className="w-6 h-6 bg-[hsl(var(--spot)/0.2)] hover:bg-[hsl(var(--spot)/0.4)] text-spot flex items-center justify-center text-sm font-bold transition-colors flex-shrink-0"
+        className="w-6 h-6 touch:w-9 touch:h-9 bg-[hsl(var(--spot)/0.2)] hover:bg-[hsl(var(--spot)/0.4)] text-spot flex items-center justify-center text-sm font-bold transition-colors flex-shrink-0"
       >−</button>
 
       <div className="flex-1 space-y-1">
@@ -97,7 +97,7 @@ const HpControl = React.memo(function HpControl({
             onBlur={commit}
             onKeyDown={e => e.key === 'Enter' && commit()}
             autoFocus
-            className="w-full text-center text-sm bg-card border border-primary/30 rounded px-1 py-0.5 outline-none"
+            className="w-full text-center text-sm touch:text-[16px] bg-card border border-primary/30 rounded px-1 py-0.5 outline-none"
           />
         ) : (
           <button
@@ -121,7 +121,7 @@ const HpControl = React.memo(function HpControl({
         type="button"
         aria-label="Increase hit points by 1"
         onClick={() => onChange(Math.min(maxHp, currentHp + 1))}
-        className="w-6 h-6 rounded bg-[hsl(var(--border)/0.09)] hover:bg-[hsl(var(--border)/0.18)] text-ink flex items-center justify-center text-sm font-bold transition-colors flex-shrink-0"
+        className="w-6 h-6 touch:w-9 touch:h-9 rounded bg-[hsl(var(--border)/0.09)] hover:bg-[hsl(var(--border)/0.18)] text-ink flex items-center justify-center text-sm font-bold transition-colors flex-shrink-0"
       >+</button>
     </div>
   );
@@ -257,7 +257,8 @@ function CombatantRow({
             ? 'border-spot/20 bg-spot/4'
             : 'border-primary/15 bg-primary/3',
     )}>
-      <div className="flex items-center gap-3 px-4 py-3">
+      {/* Two rows on a phone: who, then HP and conditions below the break. */}
+      <div className="flex max-sm:flex-wrap items-center gap-2 sm:gap-3 px-2.5 sm:px-4 py-3">
 
         {/* Active indicator */}
         <div className={cn(
@@ -269,12 +270,12 @@ function CombatantRow({
         <div className="flex flex-col gap-0.5 flex-shrink-0">
           <button type="button" onClick={() => onMove(combatant.id, 'up')} disabled={isFirst}
             aria-label={`Move ${combatant.name} earlier in the initiative order`}
-            className="h-4 w-4 flex items-center justify-center text-muted-foreground/40 hover:text-foreground/80 disabled:opacity-20 transition-colors">
+            className="h-4 w-4 touch:h-6 touch:w-8 flex items-center justify-center text-muted-foreground/40 touch:text-muted-foreground hover:text-foreground/80 disabled:opacity-20 transition-colors">
             <ChevronUp className="h-3.5 w-3.5" />
           </button>
           <button type="button" onClick={() => onMove(combatant.id, 'down')} disabled={isLast}
             aria-label={`Move ${combatant.name} later in the initiative order`}
-            className="h-4 w-4 flex items-center justify-center text-muted-foreground/40 hover:text-foreground/80 disabled:opacity-20 transition-colors">
+            className="h-4 w-4 touch:h-6 touch:w-8 flex items-center justify-center text-muted-foreground/40 touch:text-muted-foreground hover:text-foreground/80 disabled:opacity-20 transition-colors">
             <ChevronDown className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -293,7 +294,7 @@ function CombatantRow({
             onClick={() => onInitiativeChange(combatant.id, rollD20())}
             title="Roll d20"
             aria-label={`Roll d20 initiative for ${combatant.name}`}
-            className="text-muted-foreground/40 hover:text-primary transition-colors"
+            className="tap text-muted-foreground/40 touch:text-muted-foreground hover:text-primary transition-colors"
           >
             <Dice6 className="h-3.5 w-3.5" />
           </button>
@@ -318,7 +319,8 @@ function CombatantRow({
         </div>
 
         {/* Conditions */}
-        <div className="flex flex-wrap gap-1 max-w-[180px]">
+        <span aria-hidden="true" className="sm:hidden order-1 basis-full h-0" />
+        <div className="max-sm:order-3 flex-1 sm:flex-initial flex flex-wrap gap-1 touch:gap-1.5 sm:max-w-[180px]">
           {combatant.conditions.map(c => (
             <button
               key={c}
@@ -327,7 +329,7 @@ function CombatantRow({
               title={`Remove ${c}`}
               aria-label={`Remove condition ${c} from ${combatant.name}`}
               className={cn(
-                'text-[11px] px-1.5 py-0.5 rounded border font-headline tracking-wide transition-colors',
+                'text-[11px] px-1.5 py-0.5 touch:text-[13px] touch:px-2 touch:py-1.5 rounded border font-headline tracking-wide transition-colors',
                 CONDITION_COLORS[c]
               )}
             >
@@ -339,9 +341,9 @@ function CombatantRow({
             onClick={() => setShowConditions(o => !o)}
             aria-expanded={showConditions}
             aria-label={`Add a condition to ${combatant.name}`}
-            className="text-[11px] px-1.5 py-0.5 rounded border border-ink/10 text-muted-foreground/50 hover:border-ink/20 hover:text-muted-foreground transition-colors font-headline"
+            className="text-[11px] px-1.5 py-0.5 touch:text-[13px] touch:px-3 touch:py-1.5 rounded border border-ink/10 touch:border-line2 text-muted-foreground/50 touch:text-muted-foreground hover:border-ink/20 hover:text-muted-foreground transition-colors font-headline"
           >
-            +
+            +<span className="sm:hidden"> Condition</span>
           </button>
         </div>
 
@@ -363,7 +365,7 @@ function CombatantRow({
               rel="noopener noreferrer"
               title="Open stat block"
               aria-label={`Open stat block for ${combatant.name} in a new tab`}
-              className="h-7 w-7 flex items-center justify-center rounded hover:bg-ink/8 text-muted-foreground/50 hover:text-primary transition-colors"
+              className="h-7 w-7 touch:h-9 touch:w-9 flex items-center justify-center rounded hover:bg-ink/8 text-muted-foreground/50 hover:text-primary transition-colors"
             >
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -372,7 +374,7 @@ function CombatantRow({
             type="button"
             onClick={() => onRemove(combatant.id)}
             aria-label={`Remove ${combatant.name} from combat`}
-            className="h-7 w-7 flex items-center justify-center rounded hover:bg-spot/15 text-muted-foreground/40 hover:text-spot transition-colors"
+            className="h-7 w-7 touch:h-9 touch:w-9 flex items-center justify-center rounded hover:bg-spot/15 text-muted-foreground/40 hover:text-spot transition-colors"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -390,7 +392,7 @@ function CombatantRow({
                 aria-label={`Apply condition ${c} to ${combatant.name}`}
                 onClick={() => { onToggleCondition(combatant.id, c); setShowConditions(false); }}
                 className={cn(
-                  'text-[11px] px-2 py-1 rounded border font-headline tracking-wide transition-colors opacity-60 hover:opacity-100',
+                  'text-[11px] px-2 py-1 touch:text-[13px] touch:px-2.5 touch:py-2 rounded border font-headline tracking-wide transition-colors opacity-60 hover:opacity-100',
                   CONDITION_COLORS[c]
                 )}
               >
@@ -496,7 +498,7 @@ export function CombatTracker({ combat, characters }: { combat: CombatApi; chara
         <div className="space-y-2">
           {!started && !allHaveInitiative && (
             <p className="text-[15px] italic text-mute px-1">
-              Set initiative for everyone before starting: click the die to roll.
+              Set initiative for everyone before starting: tap the die to roll.
             </p>
           )}
           {sorted.map((c, i) => (

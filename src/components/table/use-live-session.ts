@@ -11,6 +11,15 @@ import { recapOf } from '@/lib/issues';
 import type { Campaign, Capture, Character, LiveSessionState, Npc, Scene, Session } from '@/lib/types';
 
 /**
+ * `crypto.randomUUID` exists only on https or localhost, so it's missing when a
+ * phone opens the dev server at the Mac's network address, and notes would fail.
+ */
+function newId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
  * Campaign context is passed in rather than queried: the provider already
  * streams these collections, and subscribing again here would double them.
  * The hook owns only the one document nothing else reads, liveSession/current.
@@ -136,7 +145,7 @@ export function useLiveSession(
    * note captured midweek shouldn't make Saturday's session read as running.
    */
   const addCapture = React.useCallback((text: string, links: string[]): Capture => {
-    const capture: Capture = { id: crypto.randomUUID(), at: new Date().toISOString(), text, links };
+    const capture: Capture = { id: newId(), at: new Date().toISOString(), text, links };
     setCaptures(prev => [...prev, capture]);
     return capture;
   }, []);
@@ -189,8 +198,8 @@ export function useLiveSession(
   const sendMessage = React.useCallback(async (content: string) => {
     if (!content.trim() || isLoading) return;
 
-    const userMsg: DisplayMessage = { role: 'user', content: content.trim(), id: crypto.randomUUID() };
-    const assistantMsg: DisplayMessage = { role: 'assistant', content: '', id: crypto.randomUUID() };
+    const userMsg: DisplayMessage = { role: 'user', content: content.trim(), id: newId() };
+    const assistantMsg: DisplayMessage = { role: 'assistant', content: '', id: newId() };
     const newMessages = [...messagesRef.current, userMsg];
 
     setMessages([...newMessages, assistantMsg]);

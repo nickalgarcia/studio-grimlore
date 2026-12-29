@@ -46,7 +46,7 @@ function NextIssueCard() {
         <p className="italic text-mute">
           {pulling.length ? `Pull: ${pulling.map(t => t.title).join(' · ')}` : 'No threads marked to pull yet.'}
         </p>
-        <Link href="/prep" className="mt-1 self-start font-mono font-bold text-[12px] tracking-[0.16em] hover:text-spot">
+        <Link href="/prep" className="tap mt-1 self-start font-mono font-bold text-[12px] tracking-[0.16em] hover:text-spot">
           OPEN PREP →
         </Link>
       </div>
@@ -91,7 +91,7 @@ function Story() {
       </div>
 
       <section className="flex flex-col gap-2">
-        <SectionHeader glyph={GLYPH.rule} label="The Longbox" meta="Every session is an issue · drop art on a cover" />
+        <SectionHeader glyph={GLYPH.rule} label="The Longbox" meta={<span className="hidden md:inline">Every session is an issue · drop art on a cover</span>} />
         <Longbox selected={selected?.sessionNumber ?? null} onSelect={select} />
       </section>
 
@@ -130,7 +130,7 @@ function Story() {
                 </div>
               </div>
             )}
-            <Link href={issueHref(selected.sessionNumber)} className="pt-1 self-start font-mono font-bold text-[12px] tracking-[0.16em] hover:text-spot">
+            <Link href={issueHref(selected.sessionNumber)} className="tap pt-1 self-start font-mono font-bold text-[12px] tracking-[0.16em] hover:text-spot">
               READ FULL RECAP →
             </Link>
           </div>

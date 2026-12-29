@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Search, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCampaign } from '@/components/campaign/campaign-provider';
 import { CodexEntryDialog } from '@/components/codex/codex-entry-dialog';
@@ -75,6 +76,9 @@ const NEW_PAGE_KINDS: { kind: CodexKind; label: string }[] = [
  *
  * Two modes, chosen by the first character: search (the default), or `+` to
  * capture a note to the next issue's notes, from any screen.
+ *
+ * On a phone the field is behind a search button and opens over the whole
+ * header row, with a NOTE button, since `+` is two keyboards deep there.
  */
 export function CommandBar() {
   const router = useRouter();
@@ -85,6 +89,8 @@ export function CommandBar() {
   const [value, setValue] = React.useState('');
   const [focused, setFocused] = React.useState(false);
   const [highlight, setHighlight] = React.useState(0);
+  /** Phones only: the field is showing over the header. Ignored from `md` up. */
+  const [barOpen, setBarOpen] = React.useState(false);
 
   // Stub for creating a page until the inline-editing designs land.
   const [newPage, setNewPage] = React.useState<{ kind: CodexKind; name: string } | null>(null);
@@ -98,8 +104,21 @@ export function CommandBar() {
   const reset = React.useCallback(() => {
     setValue('');
     setHighlight(0);
+    setBarOpen(false);
     inputRef.current?.blur();
   }, []);
+
+  // iOS only raises the keyboard when focus() runs inside the tap itself, before
+  // a re-render, so the closed bar is transparent rather than display: none.
+  const openBar = React.useCallback(() => {
+    setBarOpen(true);
+    inputRef.current?.focus();
+  }, []);
+
+  const startNote = () => {
+    setValue(v => (v.startsWith('+') ? v : `+ ${v}`));
+    inputRef.current?.focus();
+  };
 
   const go = React.useCallback((href: string) => {
     reset();
@@ -111,7 +130,7 @@ export function CommandBar() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        inputRef.current?.focus();
+        openBar();
         inputRef.current?.select();
         return;
       }
@@ -122,11 +141,11 @@ export function CommandBar() {
       );
       if (typing) return;
       e.preventDefault();
-      inputRef.current?.focus();
+      openBar();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [openBar]);
 
   // ── Search index. Rebuilt when the data changes, not per keystroke. ──
   const candidates = React.useMemo<Candidate[]>(() => {
@@ -276,10 +295,25 @@ export function CommandBar() {
   const listId = 'command-results';
 
   return (
-    <div className="relative flex-1 min-w-0 max-w-[620px] ml-auto">
+    <>
+    <button
+      type="button"
+      onClick={openBar}
+      aria-label="Search or capture a note"
+      className="md:hidden ml-auto flex-none w-10 h-10 flex items-center justify-center border-[1.5px] border-line2"
+    >
+      <Search className="h-5 w-5" aria-hidden="true" />
+    </button>
+    <div
+      className={cn(
+        'max-md:absolute max-md:inset-0 max-md:z-10 max-md:flex max-md:px-3 max-md:bg-bg max-md:items-center max-md:gap-2',
+        !barOpen && 'max-md:opacity-0 max-md:pointer-events-none',
+        'md:relative md:flex-1 md:min-w-0 md:max-w-[620px] md:ml-auto',
+      )}
+    >
       <div
         className={cn(
-          'h-[42px] flex items-center gap-2 px-3 bg-panel border-[1.5px]',
+          'max-md:flex-1 max-md:min-w-0 h-[42px] flex items-center gap-2 px-3 bg-panel border-[1.5px]',
           capturing ? 'border-spot' : 'border-line2',
         )}
       >
@@ -291,8 +325,9 @@ export function CommandBar() {
           value={value}
           onChange={e => setValue(e.target.value)}
           onKeyDown={onKeyDown}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={() => { setFocused(true); setBarOpen(true); }}
+          // Tapping away from an empty field puts the phone's header back.
+          onBlur={() => { setFocused(false); if (!value.trim()) setBarOpen(false); }}
           placeholder="Search anything — or start with + to capture a note"
           aria-label="Search, or start with + to capture a note"
           role="combobox"
@@ -303,15 +338,37 @@ export function CommandBar() {
           spellCheck={false}
           className="flex-1 min-w-0 bg-transparent outline-none text-[18px] placeholder:text-mute"
         />
-        <kbd className="font-mono text-[11px] px-1.5 border border-line2 text-mute">/</kbd>
+        <kbd className="touch:hidden max-md:hidden font-mono text-[11px] px-1.5 border border-line2 text-mute">/</kbd>
       </div>
+      {/* preventDefault keeps focus, and so the keyboard, in the field. */}
+      {!capturing && (
+        <button
+          type="button"
+          tabIndex={barOpen ? 0 : -1}
+          onMouseDown={e => e.preventDefault()}
+          onClick={startNote}
+          className="md:hidden flex-none h-[42px] px-2.5 border-[1.5px] border-spot text-spot font-mono font-bold text-[12px] tracking-[0.1em]"
+        >
+          + NOTE
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label="Close search"
+        tabIndex={barOpen ? 0 : -1}
+        onMouseDown={e => e.preventDefault()}
+        onClick={reset}
+        className="md:hidden flex-none w-10 h-[42px] flex items-center justify-center"
+      >
+        <X className="h-5 w-5" aria-hidden="true" />
+      </button>
 
       {open && (
         <div
           id={listId}
           role="listbox"
           aria-label={capturing ? 'Capture' : 'Search results'}
-          className="absolute left-0 right-0 top-[48px] z-50 bg-bg border-2 border-ink shadow-print"
+          className="absolute left-0 right-0 max-md:inset-x-3 top-[48px] max-md:top-[52px] z-50 max-h-[50dvh] md:max-h-[80dvh] overflow-y-auto bg-bg border-2 border-ink shadow-print-sm md:shadow-print"
           // Keep focus in the input so a click doesn't blur and close the list first.
           onMouseDown={e => e.preventDefault()}
         >
@@ -326,7 +383,7 @@ export function CommandBar() {
             >
               <div className="flex justify-between font-mono text-[11px] font-bold tracking-[0.16em] text-spot">
                 <span>{GLYPH.note} CAPTURE TO SESSION {nextIssueNumber} NOTES</span>
-                <span>ENTER ↵</span>
+                <span className="touch:hidden">ENTER ↵</span><span className="hidden touch:inline">TAP TO SAVE</span>
               </div>
               <div className="text-[19px] mt-1">{captureText || 'Type the note…'}</div>
               {captureLinked.length > 0 && (
@@ -386,5 +443,6 @@ export function CommandBar() {
         />
       )}
     </div>
+    </>
   );
 }

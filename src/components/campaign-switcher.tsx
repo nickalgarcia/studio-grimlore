@@ -10,9 +10,10 @@ import {
 } from '@/components/ui/dialog';
 import { CampaignManager } from '@/components/campaign-manager';
 import { MigrateDialog } from '@/components/migrate-dialog';
+import { PaletteSwitcher, ThemeToggle } from '@/components/shell/appearance';
 import { needsMigration } from '@/lib/migrate';
 import { signOutUser, useAuth, useUser } from '@/firebase';
-import { ArrowUpCircle, BookOpen, Check, ChevronDown, FileDiff, LayoutGrid, LogOut, Palette, Upload, Users } from 'lucide-react';
+import { ArrowUpCircle, BookOpen, Check, ChevronDown, FileDiff, LayoutGrid, LogOut, Menu, Palette, Upload, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Campaign } from '@/lib/types';
 
@@ -52,16 +53,18 @@ export function CampaignSwitcher({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="h-full flex items-center gap-2.5 px-3.5 border-[1.5px] border-line2 hover:bg-panel max-w-[16rem]"
+            aria-label={`Campaign menu: ${active ? active.name : 'choose a campaign'}`}
+            className="h-full flex items-center justify-center gap-2.5 max-md:w-10 md:px-3.5 border-[1.5px] border-line2 hover:bg-panel max-w-[11rem] min-[1100px]:max-w-[16rem]"
           >
-            <span className="font-headline text-[16px] font-extrabold tracking-[0.1em] uppercase text-ink truncate">
+            <Menu className="md:hidden h-5 w-5" aria-hidden="true" />
+            <span className="max-md:hidden font-headline text-[16px] font-extrabold tracking-[0.1em] uppercase text-ink truncate">
               {active ? active.name : 'Choose a campaign'}
             </span>
-            <ChevronDown className="h-3 w-3 flex-shrink-0 text-mute" />
+            <ChevronDown className="max-md:hidden h-3 w-3 flex-shrink-0 text-mute" />
           </button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="start" className="w-64">
+        <DropdownMenuContent align="start" className="w-72 md:w-64 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto touch:[&_[role=menuitem]]:py-2.5">
           <DropdownMenuLabel className="font-mono font-bold text-[11px] tracking-[0.16em] uppercase text-mute">Campaigns</DropdownMenuLabel>
           <DropdownMenuSeparator className="bg-border/[0.09]" />
           {campaigns.length === 0 ? (
@@ -121,6 +124,12 @@ export function CampaignSwitcher({
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator className="bg-border/[0.09]" />
+          {/* The header has no room for these below laptop width. */}
+          <div className="min-[1100px]:hidden flex items-center justify-between gap-4 px-2 py-2">
+            <PaletteSwitcher />
+            <ThemeToggle />
+          </div>
+          <DropdownMenuSeparator className="min-[1100px]:hidden bg-border/[0.09]" />
           <DropdownMenuItem disabled className="font-mono text-[11px] tracking-wider opacity-60">
             {user?.email ?? ''}
           </DropdownMenuItem>
@@ -132,7 +141,7 @@ export function CampaignSwitcher({
       </DropdownMenu>
 
       <Dialog open={managerOpen} onOpenChange={setManagerOpen}>
-        <DialogContent className="max-w-5xl max-h-[85vh] overflow-y-auto border-t-4 border-t-spot">
+        <DialogContent className="max-w-5xl max-h-[85dvh] overflow-y-auto border-t-4 border-t-spot">
           <DialogHeader>
             <DialogTitle className="font-headline text-2xl uppercase tracking-wide">
               Campaign Chronicles

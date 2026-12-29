@@ -82,8 +82,20 @@ export function Loom({
   onSelect: (n: number) => void;
   onNext: () => void;
 }) {
-  const grid = { gridTemplateColumns: `230px repeat(${columns.length + 1}, minmax(0,1fr))` };
+  // The name column and the narrowest issue column are CSS variables so a phone
+  // can shrink the first and hold the second at a tappable width.
+  const grid = { gridTemplateColumns: `var(--loom-name) repeat(${columns.length + 1}, minmax(var(--loom-cell),1fr))` };
   const [hover, setHover] = React.useState<string | null>(null);
+
+  // Once, like the Longbox: when the lanes don't fit, start at the newest issues.
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const scrolled = React.useRef(false);
+  React.useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || scrolled.current || columns.length === 0) return;
+    el.scrollLeft = el.scrollWidth;
+    scrolled.current = true;
+  }, [columns.length, lanes.length]);
 
   if (lanes.length === 0) {
     return (
@@ -95,9 +107,11 @@ export function Loom({
 
   let lastGroup: LoomLane['group'] | null = null;
   return (
-    <div className="overflow-x-auto">
-      <div className="grid min-w-[860px]" style={grid} onMouseLeave={() => setHover(null)}>
-        <span />
+    <div ref={scrollRef} className="overflow-x-auto [--loom-name:132px] [--loom-cell:42px] md:[--loom-name:230px] md:[--loom-cell:0px]">
+      {/* min-w-max: the names only stick as far as this box reaches, so on a phone
+          it has to be as wide as the issues in it. */}
+      <div className="grid min-w-max md:min-w-[860px]" style={grid} onMouseLeave={() => setHover(null)}>
+        <span className="max-[1099px]:sticky max-[1099px]:left-0 max-[1099px]:z-[1] bg-bg" />
         {columns.map(n => (
           <button
             key={n}
@@ -130,25 +144,26 @@ export function Loom({
             <React.Fragment key={key}>
               {head && (
                 <div className="col-span-full pt-3.5 pb-1.5 font-mono font-bold text-[11px] tracking-[0.16em] text-mute">
-                  {lane.group === 'threads' ? 'THREADS' : 'PEOPLE'}
+                  <span className="sticky left-0">{lane.group === 'threads' ? 'THREADS' : 'PEOPLE'}</span>
                 </div>
               )}
               <Link
                 href={pageHref(lane.ref)}
                 onMouseEnter={() => setHover(key)}
                 onFocus={() => setHover(key)}
-                className={cn(
-                  'h-10 flex items-center gap-2 pr-3 border-b border-line min-w-0 transition-opacity duration-150',
-                  dim && 'opacity-[0.28]',
-                )}
+                // Below laptop width the names stay put while the issues scroll under them,
+                // so the link itself stays opaque and only its contents dim.
+                className="max-[1099px]:sticky max-[1099px]:left-0 max-[1099px]:z-[1] h-10 flex bg-bg border-b border-line min-w-0"
               >
+                <span className={cn('flex-1 flex items-center gap-2 pr-3 min-w-0 transition-opacity duration-150', dim && 'opacity-[0.28]')}>
                 <span aria-hidden="true" className="flex-none w-4 h-1" style={{ background: lane.color }} />
                 <span className="flex-1 min-w-0 truncate font-semibold text-[16px]">{lane.name}</span>
                 {lane.status && (
-                  <span className={cn('flex-none font-mono text-[11px] tracking-[0.1em]', TONE_CLASS[lane.tone])}>
+                  <span className={cn('max-md:hidden flex-none font-mono text-[11px] tracking-[0.1em]', TONE_CLASS[lane.tone])}>
                     {lane.status}
                   </span>
                 )}
+                </span>
               </Link>
               {cells.map(cell => (
                 <Cell

@@ -4,7 +4,7 @@ The app was called Grimlore Forge until October 2026. The repo, Firebase project
 localStorage keys (`grimlore.*`) keep the old name on purpose; renaming the keys would reset saved prefs.
 
 Personal DM command center for Nick's homebrew D&D 5e campaign (a seven-player party).
-One owner, used live at the table on a laptop. Treat it as a single-user app, not a SaaS.
+One owner, used live at the table on a laptop, and on a phone or tablet away from it. Treat it as a single-user app, not a SaaS.
 
 - **Story** (`/`) — the campaign as a comic series: Longbox of issue covers, the Loom (threads × issues), selected issue.
 - **Issue** (`/issue/[n]`), **Page** (`/page/[kind]/[id]`) — recaps and one page template for every entity.
@@ -131,6 +131,11 @@ Spec: `design_handoff_grimlore_directors_cut/README.md` (authoritative; match it
   shadow (`shadow-print-sm/print/print-lg`, offset in spot). No blur shadows.
 - **Glyphs:** Unicode only for content types (`GLYPH` in `src/lib/pages.ts`); lucide for functional icons.
 - **Motion:** nearly none: only the transitions the spec lists, all dropped under `prefers-reduced-motion`.
+- **Small screens:** three layouts. Phone (below `md`, 768px): one-row header with search behind a button.
+  Tablet (up to 1099px): co-pilot in a sheet, party dock scrolls sideways, palette and theme in the campaign
+  menu. Laptop (1100px up): the spec's design; keep it unchanged. Two extra Tailwind variants: `touch:` (no
+  mouse: show hover-only buttons, inputs at least 16px or iOS zooms in) and `short:` (a phone on its side, where
+  the Table scrolls). `.tap` gives small text buttons a finger-sized target. Heights use `dvh` and `--header-h`.
 - **Readability:** 11px floor for anything read mid-session (HP, AC, names, AI output).
 
 ## AI conventions

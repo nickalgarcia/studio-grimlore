@@ -29,6 +29,9 @@ function sectionOf(pathname: string): Section {
 /**
  * Global chrome: wordmark, STORY / TABLE, RULES and the command bar.
  *
+ * On a phone it is one row: logo, tabs, a search button that opens the command
+ * bar over the row, and the campaign menu as an icon.
+ *
  * The tabs are links, so they're a <nav> with `aria-current` rather than the
  * spec's `role=tablist`: tab semantics promise arrow-key switching inside the
  * page, and these change the URL.
@@ -48,7 +51,7 @@ export function Header() {
       href={href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'inline-flex items-center gap-2 px-4 py-2 font-headline font-extrabold text-[16px] tracking-[0.1em] uppercase',
+        'inline-flex items-center gap-2 px-2.5 md:px-4 py-2 font-headline font-extrabold text-[16px] tracking-[0.06em] md:tracking-[0.1em] uppercase',
         active ? activeClass : 'hover:bg-panel',
       )}
     >
@@ -57,15 +60,16 @@ export function Header() {
   );
 
   return (
-    <header className="sticky top-0 z-40 h-16 flex-none bg-bg border-b border-line">
-      <div className="h-full flex items-center gap-3.5 px-5">
-        <Link href="/" className="flex-none flex items-center gap-2.5 font-headline font-black text-[26px] tracking-[0.07em] uppercase">
+    <header className="sticky top-0 z-40 h-[var(--header-h)] flex-none bg-bg border-b border-line">
+      <div className="h-full flex items-center gap-2 md:gap-3.5 px-3 md:px-5">
+        <Link href="/" aria-label="Previously" className="flex-none flex items-center gap-2.5 font-headline font-black text-[26px] tracking-[0.07em] uppercase">
           <LogoMark className="w-[30px] h-[30px]" />
-          Previously
+          <span className="hidden min-[1100px]:inline">Previously</span>
         </Link>
 
-        {/* Stand-in for the wordmark menu until its design arrives. */}
-        <div className="flex-none h-10 flex items-stretch">
+        {/* Stand-in for the wordmark menu until its design arrives. On a phone it
+            is the last thing in the row, as an icon. */}
+        <div className="flex-none h-10 flex items-stretch max-md:order-last">
           <CampaignSwitcher
             campaigns={campaigns ?? []}
             activeCampaignId={activeCampaign?.id ?? null}
@@ -81,7 +85,7 @@ export function Header() {
         <nav aria-label="Mode" className="flex-none flex border-[1.5px] border-ink">
           {tab('/', section === 'story', 'bg-ink text-bg', 'Story')}
           {tab('/table', section === 'table', 'bg-spot text-spot-on', <>
-            <span aria-hidden="true" className="w-[7px] h-[7px] rounded-full bg-current" />
+            <span aria-hidden="true" className="max-md:hidden w-[7px] h-[7px] rounded-full bg-current" />
             Table
           </>)}
         </nav>
@@ -90,17 +94,20 @@ export function Header() {
           href="/rules"
           aria-current={section === 'rules' ? 'page' : undefined}
           className={cn(
-            'flex-none h-[38px] inline-flex items-center px-3.5 border-[1.5px] border-line2',
-            'font-headline font-extrabold text-[16px] tracking-[0.1em] uppercase',
+            'flex-none h-[38px] inline-flex items-center gap-1.5 px-2.5 md:px-3.5 border-[1.5px] border-line2',
+            'font-headline font-extrabold text-[16px] tracking-[0.06em] md:tracking-[0.1em] uppercase',
             section === 'rules' ? 'bg-ink text-bg' : 'hover:bg-panel',
           )}
         >
-          {GLYPH.rule} Rules
+          <span aria-hidden="true" className="max-md:hidden">{GLYPH.rule}</span>Rules
         </Link>
 
         <CommandBar />
-        <PaletteSwitcher />
-        <ThemeToggle />
+        {/* Narrower than a laptop, these two live in the campaign menu instead. */}
+        <div className="hidden min-[1100px]:flex items-center gap-3.5">
+          <PaletteSwitcher />
+          <ThemeToggle />
+        </div>
       </div>
 
       {activeCampaign && (
@@ -124,7 +131,7 @@ export function Header() {
       )}
       {activeCampaign && (
         <Dialog open={overviewOpen} onOpenChange={setOverviewOpen}>
-          <DialogContent className="max-w-4xl max-h-[88vh] overflow-y-auto">
+          <DialogContent className="max-w-4xl max-h-[88dvh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>The story so far</DialogTitle>
               <DialogDescription>Campaign summary, quick session log and export.</DialogDescription>

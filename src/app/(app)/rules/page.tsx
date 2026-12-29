@@ -58,7 +58,7 @@ function RuleCard({
         focused && 'outline outline-[3px] outline-spot outline-offset-4',
       )}
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-[1.5px] border-ink pl-0 pr-2 font-mono font-bold text-[11px] tracking-[0.14em] uppercase">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-[1.5px] border-ink pl-0 pr-2 touch:pb-2 font-mono font-bold text-[11px] tracking-[0.14em] uppercase">
         <span className={cn('px-2.5 py-1.5', house ? 'bg-spot text-spot-on' : 'bg-ink text-bg')}>
           {house ? 'House rule' : '5E core'}
         </span>
@@ -66,13 +66,13 @@ function RuleCard({
         {rule.tonight && <span className="text-spot">● In play tonight</span>}
         <span className="flex-1" />
         {onEdit && (
-          <button type="button" onClick={onEdit} className="h-[26px] px-2 hover:text-spot">EDIT</button>
+          <button type="button" onClick={onEdit} className="h-[26px] touch:h-9 px-2 hover:text-spot">EDIT</button>
         )}
         <button
           type="button"
           aria-pressed={!!rule.tonight}
           onClick={() => setFlags(rule, { tonight: !rule.tonight })}
-          className={cn('h-[26px] px-2 border-[1.5px] border-line2', rule.tonight && 'border-spot text-spot')}
+          className={cn('h-[26px] touch:h-9 px-2 border-[1.5px] border-line2', rule.tonight && 'border-spot text-spot')}
         >
           {rule.tonight ? '● Tonight' : '○ Tonight'}
         </button>
@@ -80,7 +80,7 @@ function RuleCard({
           type="button"
           aria-pressed={rule.pinned}
           onClick={() => setFlags(rule, { pinned: !rule.pinned })}
-          className={cn('h-[26px] px-2 border-[1.5px] border-ink', rule.pinned && 'bg-ink text-bg')}
+          className={cn('h-[26px] touch:h-9 px-2 border-[1.5px] border-ink', rule.pinned && 'bg-ink text-bg')}
         >
           {rule.pinned ? '◆ Pinned to table' : '◇ Pin to table'}
         </button>
@@ -187,6 +187,18 @@ function Rulebook() {
           </button>
         </div>
       </header>
+
+      {/* The index has no room beside the rules on a phone, so it is a menu there. */}
+      <select
+        aria-label="Jump to a rule"
+        value=""
+        onChange={e => { if (e.target.value) jump(e.target.value); }}
+        className="md:hidden -mb-5 h-11 w-full bg-panel border-[1.5px] border-line2 px-3 text-[17px]"
+      >
+        <option value="">Jump to a rule…</option>
+        {visible.map(r => <option key={r.id} value={ruleAnchor(r.id)}>{r.title}</option>)}
+        {showConditions && <option value="conditions">Conditions</option>}
+      </select>
 
       <div className="grid gap-11 md:grid-cols-[minmax(180px,230px)_minmax(0,1fr)]">
         <nav aria-label="Rule index" className="hidden md:block self-start sticky top-[90px]">
