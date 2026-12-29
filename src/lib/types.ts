@@ -206,6 +206,8 @@ export type Session = {
    * Explicit `[[links]]` can't be ignored; edit the link out instead.
    */
   mentionOverrides?: { confirm?: MentionRef[]; ignore?: MentionRef[] };
+  /** Client ISO time the recap last went to the players' Discord, so it isn't posted twice by accident. */
+  discordPostedAt?: string;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

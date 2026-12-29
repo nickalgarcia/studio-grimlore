@@ -36,6 +36,9 @@ No test runner yet.
   only `src/ai/gemini-client.ts` reads it. Must also be set in Vercel, and the Google AI Studio project needs billing.
 - `ALLOWED_UIDS` — server-only, comma-separated Firebase uids allowed to use the AI. Fails closed:
   unset or empty means every AI call is refused. Must also be set in Vercel.
+- `DISCORD_RECAP_WEBHOOK_URL` — server-only, optional: the channel POST TO DISCORD sends recaps to. Anyone holding
+  it can post there. Only `src/discord/webhook.ts` reads it; never log it, return it or store it in Firestore.
+  Must also be set in Vercel.
 - `NEXT_PUBLIC_FIREBASE_*` — public by design (Firebase web config).
 
 ## Deployment
@@ -74,6 +77,9 @@ src/components/markdown.tsx      safe renderer for AI output (builds React nodes
 src/components/shared/reveal.tsx  blur-until-tapped, for anything the players mustn't read off the screen
 src/lib/claude-update.ts         "Update from Claude": diff a JSON file against the campaign; -write.ts applies it.
                                  File format: docs/UPDATE-FROM-CLAUDE.md (keep in step)
+src/discord/webhook.ts           server-only: posts a reviewed recap to the players' Discord channel
+src/lib/discord-recap.ts         the post's shape and limits; flattens [[Name|label]] to its label
+src/lib/spoiler-check.ts         flags recap sentences close to hidden fields. Blur a new field → add it here too
 src/firebase/                    provider, useCollection/useDoc/useMemoFirebase, non-blocking writes, error emitter
 src/firebase/require-user.ts     server-only auth gate for AI entry points (admin.ts verifies the token)
 src/lib/types.ts                 every Firestore document type

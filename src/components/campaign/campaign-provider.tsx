@@ -46,6 +46,8 @@ export type CampaignContextValue = {
   prep: SessionPrepState | null;
   /** `prep: null` means "none yet" only once this is false. */
   prepLoading: boolean;
+  /** The prep failed to load, so `prep: null` doesn't mean there is none. */
+  prepFailed: boolean;
 
   /** The newest scene is the current one. */
   scene: WithId<Scene> | null;
@@ -150,7 +152,7 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
     if (!user || !campaignId) return null;
     return doc(firestore, 'users', user.uid, 'campaigns', campaignId, 'sessionPrep', 'current');
   }, [user, firestore, campaignId]);
-  const { data: prep, isLoading: prepLoading } = useDoc<SessionPrepState>(prepRef);
+  const { data: prep, isLoading: prepLoading, error: prepError } = useDoc<SessionPrepState>(prepRef);
 
   const onStage = React.useMemo(() => {
     const ids = new Set(scene?.onStageNpcIds ?? []);
@@ -205,7 +207,7 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
   // in a profile.
   const value: CampaignContextValue = {
     ...list,
-    codex, threads, issues, latestIssue, nextIssueNumber, prep: prep ?? null, prepLoading,
+    codex, threads, issues, latestIssue, nextIssueNumber, prep: prep ?? null, prepLoading, prepFailed: !!prepError,
     scene, onStage, rules, rulesLoading,
     matcher, linkNames, mentions, lanes, live, combat, hrefForEntryId,
   };

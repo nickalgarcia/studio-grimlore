@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useCampaign } from '@/components/campaign/campaign-provider';
 import { GenerateArtDialog } from '@/components/art/generate-art-dialog';
 import { CodexEntryDialog } from '@/components/codex/codex-entry-dialog';
+import { PostRecap } from '@/components/issue/post-recap-dialog';
 import { RecapDraft } from '@/components/issue/recap-draft';
 import { RecapText } from '@/components/issue/recap-text';
 import {
@@ -148,7 +149,10 @@ function Issue() {
         <article className="flex-[1.5_1_480px] max-w-[66ch] flex flex-col gap-5">
           <SectionHeader glyph={GLYPH.issue} label="The Recap" />
           {recap.trim() ? (
-            <RecapText content={recap} ignore={ignored} className="text-[21px] leading-[1.64] space-y-[18px]" />
+            <>
+              <RecapText content={recap} ignore={ignored} className="text-[21px] leading-[1.64] space-y-[18px]" />
+              <PostRecap key={issue.id} issue={issue} />
+            </>
           ) : (
             <RecapDraft issue={issue} autoStart={params.get('draft') === 'recap'} />
           )}
