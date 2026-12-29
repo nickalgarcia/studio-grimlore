@@ -33,7 +33,9 @@ const nextConfig = {
   // a root NextConfig key. It previously sat in next.config.ts under
   // `experimental`, where it did nothing — Next resolves next.config.js first,
   // so that whole file was ignored.
-  allowedDevOrigins: ['http://localhost:9002', 'http://192.168.68.107:9002'],
+  // Host names only: with a scheme or port nothing matches, and a phone on the
+  // home network is refused live reload. localhost is always allowed.
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*'],
 };
 
 module.exports = nextConfig;

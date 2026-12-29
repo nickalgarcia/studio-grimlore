@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 
 /**
  * Every triplet colour is declared as `hsl(var(--token) / <alpha-value>)`.
@@ -89,5 +90,18 @@ export default {
       },
     },
   },
-  plugins: [require('tailwindcss-animate')],
+  plugins: [
+    require('tailwindcss-animate'),
+    // Variants, not `screens` entries: a raw media query in `screens` turns off
+    // Tailwind's `max-*` variants, which the Table relies on.
+    plugin(({ addVariant }) => {
+      /** Fingers, not a mouse: no hover, and iOS zooms into inputs under 16px. */
+      addVariant('touch', '@media (pointer: coarse)');
+      /**
+       * A phone on its side. Landscape only: a portrait phone's height changes as
+       * the browser's bars slide away, which would flip the layout mid-scroll.
+       */
+      addVariant('short', '@media (max-height: 560px) and (max-width: 1099px) and (orientation: landscape)');
+    }),
+  ],
 } satisfies Config;

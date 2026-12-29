@@ -5,9 +5,11 @@ import { useToast } from '@/hooks/use-toast';
 import { GLYPH } from '@/lib/pages';
 import { cn } from '@/lib/utils';
 
-const slotButton = 'px-1.5 py-0.5 font-mono font-bold text-[11px] tracking-[0.14em]';
+const slotButton = 'px-1.5 py-0.5 touch:px-2 touch:py-1.5 font-mono font-bold text-[11px] tracking-[0.14em]';
 /** Revealed on hover or keyboard focus, like the original REPLACE ART button. */
 const revealOnHover = 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto';
+/** Touch has no hover, so the buttons stay out, except on the Longbox's crowded shelf. */
+const showOnTouch = 'touch:opacity-100 touch:pointer-events-auto';
 
 /**
  * A user-supplied image: a cover, a panel, a portrait. Empty slots are a
@@ -108,7 +110,7 @@ export function ImageSlot({
         // block the slot's own click; each button opts back in.
         <div className="absolute bottom-1.5 left-1.5 right-1.5 z-[2] flex flex-wrap gap-1.5 pointer-events-none">
           {!clickToUpload && (
-            <button type="button" onClick={pick} className={cn(slotButton, 'bg-ink text-bg', revealOnHover)}>
+            <button type="button" onClick={pick} className={cn(slotButton, 'bg-ink text-bg', revealOnHover, !generateOnHover && showOnTouch)}>
               {url ? 'REPLACE ART' : '+ ART'}
             </button>
           )}
@@ -117,7 +119,7 @@ export function ImageSlot({
               type="button"
               onClick={onGenerate}
               aria-label={`Generate ${alt}`}
-              className={cn(slotButton, 'bg-bg text-holo border-[1.5px] border-holo', url || generateOnHover ? revealOnHover : 'pointer-events-auto')}
+              className={cn(slotButton, 'bg-bg text-holo border-[1.5px] border-holo', url || generateOnHover ? revealOnHover : 'pointer-events-auto', !generateOnHover && showOnTouch)}
             >
               {GLYPH.copilot} GENERATE
             </button>

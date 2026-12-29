@@ -40,7 +40,7 @@ export function PaletteSwitcher() {
             onClick={() => setPalette(p)}
             onKeyDown={e => onKeyDown(e, i)}
             className={cn(
-              'w-6 h-6 border-[1.5px] border-line2',
+              'w-6 h-6 touch:w-8 touch:h-8 border-[1.5px] border-line2',
               on && 'outline outline-2 outline-ink outline-offset-2',
             )}
             style={{ background: `linear-gradient(135deg, ${ground} 50%, ${spot} 50%)` }}

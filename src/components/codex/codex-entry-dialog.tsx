@@ -269,7 +269,7 @@ export function CodexEntryDialog({
             {...common}
             value={String(value ?? f.defaultValue ?? '')}
             onChange={e => setField(f.name, e.target.value)}
-            className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+            className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm touch:text-[16px]"
           >
             {f.options?.map(o => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -290,7 +290,7 @@ export function CodexEntryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">
             {initial?.id ? 'Edit' : 'New'} {KIND_LABEL[kind]}

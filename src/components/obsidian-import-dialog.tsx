@@ -221,7 +221,7 @@ export function ObsidianImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-headline text-xl">Import from Obsidian</DialogTitle>
           <DialogDescription className="font-body">
@@ -277,7 +277,7 @@ export function ObsidianImportDialog({
               value={markdown}
               onChange={e => { setMarkdown(e.target.value); setFileName(null); }}
               placeholder="Paste your Obsidian session markdown here..."
-              className="min-h-[180px] font-mono text-sm"
+              className="min-h-[180px] font-mono text-sm touch:text-[16px]"
             />
 
             <div className="text-xs text-muted-foreground">

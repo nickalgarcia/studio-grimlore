@@ -26,7 +26,7 @@ export function Reveal({
         type="button"
         aria-expanded={shown}
         onClick={() => setShown(s => !s)}
-        className={cn('self-start text-left font-mono font-bold text-[11px] tracking-[0.16em] uppercase hover:text-ink', buttonClassName)}
+        className={cn('tap self-start text-left font-mono font-bold text-[11px] tracking-[0.16em] uppercase hover:text-ink', buttonClassName)}
       >
         {label} · {shown ? 'Tap to hide' : 'Tap to reveal'}
       </button>

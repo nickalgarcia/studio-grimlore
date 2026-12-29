@@ -14,7 +14,7 @@ import type { Capture, Disposition } from '@/lib/types';
 
 function Panel({ label, text }: { label: string; text: string }) {
   return (
-    <div className="relative min-h-[150px] border-[3px] border-ink bg-panel px-4 pt-10 pb-4">
+    <div className="relative md:min-h-[150px] border-[3px] border-ink bg-panel px-4 pt-10 pb-4">
       <span className="absolute top-0 left-0 px-2.5 py-1 bg-ink text-bg font-mono font-bold text-[11px] tracking-[0.16em] uppercase">
         {label}
       </span>
@@ -30,12 +30,12 @@ function Panel({ label, text }: { label: string; text: string }) {
 function SecretPanel({ text }: { text: string }) {
   const [shown, setShown] = React.useState(false);
   return (
-    <div className="border-[3px] border-dashed border-spot min-h-[150px] flex flex-col">
+    <div className="border-[3px] border-dashed border-spot md:min-h-[150px] flex flex-col">
       <button
         type="button"
         aria-expanded={shown}
         onClick={() => setShown(s => !s)}
-        className="w-full bg-spot text-spot-on px-3 py-1.5 text-left font-mono font-bold text-[11px] tracking-[0.16em]"
+        className="w-full bg-spot text-spot-on px-3 py-1.5 touch:py-3 text-left font-mono font-bold text-[11px] tracking-[0.16em]"
       >
         {shown ? 'SECRET · TAP TO HIDE' : 'SECRET · TAP TO REVEAL'}
       </button>
@@ -81,7 +81,7 @@ export function SceneColumn({ onEditScene, onNewScene }: { onEditScene: () => vo
   const where = [scene?.location, scene?.timeOfDay].filter(Boolean).join(' · ');
 
   return (
-    <div className="min-w-0 p-6 flex flex-col gap-9">
+    <div className="min-w-0 p-4 md:p-6 flex flex-col gap-9">
       {scene ? (
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -89,11 +89,11 @@ export function SceneColumn({ onEditScene, onNewScene }: { onEditScene: () => vo
               <MonoLabel className="text-mute">
                 {GLYPH.lore} Scene {scene.sceneNumber ?? ''}{where ? ` · ${where}` : ''}
               </MonoLabel>
-              <h2 className="font-headline font-black leading-[0.88] text-[clamp(40px,4vw,60px)] [text-wrap:balance]">{scene.name}</h2>
+              <h2 className="font-headline font-black leading-[0.88] text-[34px] md:text-[clamp(40px,4vw,60px)] [text-wrap:balance]">{scene.name}</h2>
             </div>
             <div className="flex gap-2">
-              <button type="button" onClick={onEditScene} className="h-8 px-3 border-[1.5px] border-line2 font-mono font-bold text-[12px] tracking-[0.14em] hover:border-ink">EDIT SCENE</button>
-              <button type="button" onClick={onNewScene} className="h-8 px-3 border-[1.5px] border-line2 font-mono font-bold text-[12px] tracking-[0.14em] hover:border-ink">NEW SCENE</button>
+              <button type="button" onClick={onEditScene} className="h-8 touch:h-10 px-3 border-[1.5px] border-line2 font-mono font-bold text-[12px] tracking-[0.14em] hover:border-ink">EDIT SCENE</button>
+              <button type="button" onClick={onNewScene} className="h-8 touch:h-10 px-3 border-[1.5px] border-line2 font-mono font-bold text-[12px] tracking-[0.14em] hover:border-ink">NEW SCENE</button>
             </div>
           </div>
           {(scene.constraint || scene.pressure || scene.wayOut || scene.secret) ? (
@@ -151,7 +151,7 @@ export function SceneColumn({ onEditScene, onNewScene }: { onEditScene: () => vo
                     type="button"
                     onClick={() => removeFromStage(scene.id, n.id)}
                     aria-label={`Take ${n.name} off stage`}
-                    className="relative z-[1] self-start ml-auto h-7 px-1.5 font-mono font-bold text-[12px] text-mute hover:text-ink"
+                    className="relative z-[1] tap self-start ml-auto h-7 px-1.5 font-mono font-bold text-[12px] text-mute hover:text-ink"
                   >
                     ✕
                   </button>
@@ -166,7 +166,7 @@ export function SceneColumn({ onEditScene, onNewScene }: { onEditScene: () => vo
         <SectionHeader
           glyph={GLYPH.rule}
           label="At hand"
-          meta={<Link href="/rules" className="hover:text-ink">RULEBOOK →</Link>}
+          meta={<Link href="/rules" className="tap hover:text-ink">RULEBOOK →</Link>}
         />
         {pinned.length === 0 ? (
           <p className="italic text-mute">Pin rules in the Rulebook and they ride along here.</p>
@@ -200,7 +200,7 @@ export function SceneColumn({ onEditScene, onNewScene }: { onEditScene: () => vo
           </ol>
         )}
         <details className="group pt-2">
-          <summary className="cursor-pointer list-none font-mono font-bold text-[12px] tracking-[0.16em] text-mute hover:text-ink">
+          <summary className="touch:py-2 cursor-pointer list-none font-mono font-bold text-[12px] tracking-[0.16em] text-mute hover:text-ink">
             {GLYPH.note} FREE NOTES <span className="group-open:hidden">▸</span><span className="hidden group-open:inline">▾</span>
           </summary>
           <div className="pt-2">

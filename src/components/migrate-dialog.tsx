@@ -70,7 +70,7 @@ export function MigrateDialog({
 
   return (
     <Dialog open={open} onOpenChange={o => step.kind !== 'applying' && onOpenChange(o)}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-headline text-xl uppercase tracking-wide">
             Upgrade campaign data

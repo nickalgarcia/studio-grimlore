@@ -79,7 +79,7 @@ export function HouseRuleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[88dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{rule ? 'Edit house rule' : 'New house rule'}</DialogTitle>
           <DialogDescription>Say what it replaced, and why, so nobody argues at the table.</DialogDescription>

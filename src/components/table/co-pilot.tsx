@@ -51,14 +51,14 @@ export function CoPilot({ live, className }: { live: ReturnType<typeof useLiveSe
         <span aria-hidden="true" className="h-px bg-holo/50" />
       </header>
 
-      <div className="flex-none flex flex-wrap gap-1.5 px-4 pb-3">
+      <div className="flex-none flex max-md:overflow-x-auto md:flex-wrap gap-1.5 px-4 pb-3">
         {PROMPTS.map(p => (
           <button
             key={p}
             type="button"
             onClick={() => void sendMessage(p)}
             disabled={isLoading}
-            className="px-2 py-1 border border-holo/70 text-holo font-mono font-bold text-[11px] tracking-[0.08em] hover:bg-holo hover:text-bg disabled:opacity-50"
+            className="flex-none px-2 py-1 border border-holo/70 text-holo font-mono font-bold text-[11px] tracking-[0.08em] touch:py-2 hover:bg-holo hover:text-bg disabled:opacity-50"
           >
             {p}
           </button>

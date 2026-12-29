@@ -74,10 +74,13 @@ function PullRow({
       'grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(150px,auto)_110px] items-center gap-x-5 gap-y-2 py-2.5 border-b border-line',
       !pulling && 'opacity-70',
     )}>
-      <Link href={pageHref({ kind: 'thread', id: thread.id })} className="flex items-center gap-2.5 min-w-0 hover:text-spot">
+      <Link href={pageHref({ kind: 'thread', id: thread.id })} className="flex items-center gap-x-2.5 min-w-0 hover:text-spot">
         <span aria-hidden="true" className="flex-none w-4 h-1" style={{ background: color }} />
-        <span className="truncate font-semibold text-[18px]">{thread.title}</span>
-        {suggested && <MonoLabel className="flex-none text-holo">{GLYPH.copilot} Suggested</MonoLabel>}
+        {/* A phone wraps the whole title and puts SUGGESTED under it, rather than cutting it off. */}
+        <span className="min-w-0 flex max-sm:flex-col sm:items-center gap-x-2.5">
+          <span className="sm:truncate font-semibold text-[18px] leading-snug">{thread.title}</span>
+          {suggested && <MonoLabel className="flex-none text-holo">{GLYPH.copilot} Suggested</MonoLabel>}
+        </span>
       </Link>
       <div className="flex gap-1" aria-label={`Last ${ticks.length} issues`}>
         {ticks.map(t => (
@@ -95,7 +98,7 @@ function PullRow({
         aria-pressed={pulling}
         onClick={() => updateThread(thread.id, { pullNext: !pulling })}
         className={cn(
-          'col-span-2 sm:col-span-1 w-[110px] h-8 border-[1.5px] border-ink font-mono font-bold text-[12px] tracking-[0.14em]',
+          'col-span-2 sm:col-span-1 w-[110px] h-8 touch:h-10 border-[1.5px] border-ink font-mono font-bold text-[12px] tracking-[0.14em]',
           pulling && 'bg-ink text-bg',
         )}
       >
@@ -171,13 +174,13 @@ function SceneCard({
   return (
     <article className="border-[3px] border-ink bg-panel flex flex-col">
       <header className={cn(
-        'flex items-center justify-between px-3 py-1.5 font-mono font-bold text-[11px] tracking-[0.16em] uppercase',
+        'flex items-center justify-between gap-3 px-3 py-1.5 touch:py-2.5 font-mono font-bold text-[11px] tracking-[0.16em] uppercase',
         cliff ? 'bg-spot text-spot-on' : 'bg-ink text-bg',
       )}>
         <span>Scene {index + 1} · {ROLE_LABEL[scene.role]}</span>
-        <span className="flex gap-3">
-          <button type="button" onClick={stage} className="hover:underline">▶ Stage</button>
-          <button type="button" onClick={() => setEditing(editing ? null : scene)} className="hover:underline">{editing ? 'Close' : 'Edit'}</button>
+        <span className="flex-none flex gap-3 touch:gap-5">
+          <button type="button" onClick={stage} className="tap hover:underline">▶ Stage</button>
+          <button type="button" onClick={() => setEditing(editing ? null : scene)} className="tap hover:underline">{editing ? 'Close' : 'Edit'}</button>
         </span>
       </header>
       <ImageSlot
@@ -204,7 +207,7 @@ function SceneCard({
       {editing ? (
         <div className="p-3.5 flex flex-col gap-2">
           <input aria-label="Title" value={editing.title} onChange={e => setEditing({ ...editing, title: e.target.value })} className={`${field} font-headline font-black text-[22px]`} />
-          <input aria-label="Where" value={editing.where} onChange={e => setEditing({ ...editing, where: e.target.value })} className={`${field} font-mono text-[12px]`} placeholder="Upper Ward · Night" />
+          <input aria-label="Where" value={editing.where} onChange={e => setEditing({ ...editing, where: e.target.value })} className={`${field} font-mono text-[12px] touch:text-[16px]`} placeholder="Upper Ward · Night" />
           <textarea aria-label="Beat" rows={4} value={editing.beat} onChange={e => setEditing({ ...editing, beat: e.target.value })} className={`${field} text-[16px]`} />
           <button
             type="button"
@@ -224,7 +227,7 @@ function SceneCard({
               type="button"
               aria-pressed={alt}
               onClick={() => setAlt(a => !a)}
-              className="self-start font-mono font-bold text-[11px] tracking-[0.14em] text-mute hover:text-ink"
+              className="tap self-start font-mono font-bold text-[11px] tracking-[0.14em] text-mute hover:text-ink"
             >
               ⇄ {alt ? 'BACK TO FIRST OPENING' : 'TRY ALTERNATE OPENING'}
             </button>
@@ -338,17 +341,17 @@ export function PrepView() {
           onUse={onCover}
         />
 
-        <div className="flex-1 min-w-[300px] flex flex-col gap-3">
+        <div className="flex-1 min-w-[min(300px,100%)] flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3 font-mono font-bold text-[12px] tracking-[0.16em]">
             <span className="px-2 py-0.5 bg-spot text-spot-on">PREP</span>
-            <label className="inline-flex items-center gap-2">
+            <label className="inline-flex flex-wrap items-center gap-2">
               <span>{when ? `${when}${time ? ` · ${time}` : ''}` : 'SET A DATE'}</span>
               <input
                 type="datetime-local"
                 aria-label="When issue is played"
                 value={toLocalInput(state?.scheduledAt)}
                 onChange={e => setMeta({ scheduledAt: e.target.value ? new Date(e.target.value).toISOString() : null })}
-                className="bg-transparent border-[1.5px] border-line2 px-1.5 h-7 text-[12px] text-mute [color-scheme:inherit]"
+                className="bg-transparent border-[1.5px] border-line2 px-1.5 h-7 touch:h-10 text-[12px] touch:text-[16px] text-mute [color-scheme:inherit]"
               />
             </label>
             {until && <span className="text-spot">{until}</span>}
@@ -477,9 +480,9 @@ export function PrepView() {
                 const last = c.lastSpotlightSession;
                 const overdue = last === undefined || nextIssueNumber - last >= OVERDUE_AFTER;
                 return (
-                  <div key={c.id} className="grid grid-cols-[92px_minmax(0,1fr)_auto] gap-4 items-baseline py-2.5 border-b border-line">
+                  <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[92px_minmax(0,1fr)_auto] gap-x-4 gap-y-1 items-baseline py-2.5 border-b border-line">
                     <Link href={pageHref({ kind: 'party', id: c.id })} className="font-headline font-black text-[19px] truncate hover:text-spot">{c.name}</Link>
-                    <span className={cn('text-[17px]', !spotlightFor(c.name) && 'italic text-mute')}>
+                    <span className={cn('max-sm:order-last max-sm:col-span-2 text-[17px]', !spotlightFor(c.name) && 'italic text-mute')}>
                       {spotlightFor(c.name) ?? 'No moment drafted for them.'}
                     </span>
                     <MonoLabel className={overdue ? 'text-spot' : 'text-mute'}>

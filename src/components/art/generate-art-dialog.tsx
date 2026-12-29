@@ -306,7 +306,7 @@ export function GenerateArtDialog({
 
   return (
     <Dialog open={open} onOpenChange={o => { if (!busy) onOpenChange(o); }}>
-      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-3xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <MonoLabel className="text-holo">{GLYPH.copilot} Generate {ART_LABEL[kind].toLowerCase()}</MonoLabel>
           <DialogTitle className="font-headline font-black text-[30px] leading-[0.95] uppercase">{title}</DialogTitle>

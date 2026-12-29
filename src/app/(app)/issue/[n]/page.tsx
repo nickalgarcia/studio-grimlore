@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useCampaign } from '@/components/campaign/campaign-provider';
 import { GenerateArtDialog } from '@/components/art/generate-art-dialog';
 import { CodexEntryDialog } from '@/components/codex/codex-entry-dialog';
+import { PostRecap } from '@/components/issue/post-recap-dialog';
 import { RecapDraft } from '@/components/issue/recap-draft';
 import { RecapText } from '@/components/issue/recap-text';
 import {
@@ -148,7 +149,10 @@ function Issue() {
         <article className="flex-[1.5_1_480px] max-w-[66ch] flex flex-col gap-5">
           <SectionHeader glyph={GLYPH.issue} label="The Recap" />
           {recap.trim() ? (
-            <RecapText content={recap} ignore={ignored} className="text-[21px] leading-[1.64] space-y-[18px]" />
+            <>
+              <RecapText content={recap} ignore={ignored} className="text-[21px] leading-[1.64] space-y-[18px]" />
+              <PostRecap key={issue.id} issue={issue} />
+            </>
           ) : (
             <RecapDraft issue={issue} autoStart={params.get('draft') === 'recap'} />
           )}
@@ -174,8 +178,8 @@ function Issue() {
                     // Found by name, without a [[link]]. The DM keeps or drops it.
                     <div className="col-start-2 col-span-2 flex flex-wrap items-center gap-x-3 font-mono font-bold text-[11px] tracking-[0.14em]">
                       <span className="text-mute">FOUND BY NAME</span>
-                      <button type="button" onClick={() => setMentionOverride(issue.id, ref, 'confirm')} className="hover:text-spot">✓ KEEP</button>
-                      <button type="button" onClick={() => setMentionOverride(issue.id, ref, 'ignore')} className="hover:text-spot">✕ NOT THIS</button>
+                      <button type="button" onClick={() => setMentionOverride(issue.id, ref, 'confirm')} className="tap hover:text-spot">✓ KEEP</button>
+                      <button type="button" onClick={() => setMentionOverride(issue.id, ref, 'ignore')} className="tap hover:text-spot">✕ NOT THIS</button>
                     </div>
                   )}
                 </div>

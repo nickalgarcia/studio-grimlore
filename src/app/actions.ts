@@ -27,6 +27,8 @@ import { draftBeats, type DraftBeatsInput, type DraftBeatsOutput } from '@/ai/fl
 import { draftPage, type DraftPageInput, type DraftPageOutput } from '@/ai/flows/draft-page-flow';
 import { draftArtBrief, type DraftArtBriefInput, type DraftArtBriefOutput } from '@/ai/flows/draft-art-brief-flow';
 
+import { postRecap } from '@/discord/webhook';
+import type { DiscordRecap } from '@/lib/discord-recap';
 import { requireUser, authErrorMessage } from '@/firebase/require-user';
 import { FlowInputError } from '@/ai/errors';
 
@@ -158,5 +160,19 @@ export async function getArtBriefDraft(
 ): Promise<Result<DraftArtBriefOutput>> {
   return gated(idToken, 'getArtBriefDraft', 'Could not draft the brief. Please try again.', () =>
     draftArtBrief(input)
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Discord. Not an AI feature, but it goes through the same gate: whoever can
+// call this can post to the players' channel.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function postRecapToDiscord(
+  idToken: string,
+  input: DiscordRecap
+): Promise<Result<{ posted: true }>> {
+  return gated(idToken, 'postRecapToDiscord', 'Could not post to Discord. Please try again.', () =>
+    postRecap(input)
   );
 }

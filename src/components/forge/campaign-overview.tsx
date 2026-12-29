@@ -182,7 +182,7 @@ export function CampaignOverview({
       <div className="lg:col-span-2 space-y-6">
         <Card className="bg-panel border border-line">
           <CardHeader>
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <CardTitle className="font-headline text-[16px] font-bold uppercase tracking-wide text-ink flex items-center gap-2.5">
                   <BrainCircuit className="h-4 w-4 text-spot" /> The Story So Far
@@ -232,7 +232,7 @@ export function CampaignOverview({
               placeholder="Summarize the events of your latest session..."
               value={newSessionSummary}
               onChange={e => setNewSessionSummary(e.target.value)}
-              className="min-h-[100px] text-[13.5px]"
+              className="min-h-[100px] text-[13.5px] touch:text-[16px]"
               disabled={isCreating}
             />
           </CardContent>

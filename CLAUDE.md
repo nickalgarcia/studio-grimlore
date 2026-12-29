@@ -4,7 +4,7 @@ The app was called Grimlore Forge until October 2026. The repo, Firebase project
 localStorage keys (`grimlore.*`) keep the old name on purpose; renaming the keys would reset saved prefs.
 
 Personal DM command center for Nick's homebrew D&D 5e campaign (a seven-player party).
-One owner, used live at the table on a laptop. Treat it as a single-user app, not a SaaS.
+One owner, used live at the table on a laptop, and on a phone or tablet away from it. Treat it as a single-user app, not a SaaS.
 
 - **Story** (`/`) — the campaign as a comic series: Longbox of issue covers, the Loom (threads × issues), selected issue.
 - **Issue** (`/issue/[n]`), **Page** (`/page/[kind]/[id]`) — recaps and one page template for every entity.
@@ -36,6 +36,9 @@ No test runner yet.
   only `src/ai/gemini-client.ts` reads it. Must also be set in Vercel, and the Google AI Studio project needs billing.
 - `ALLOWED_UIDS` — server-only, comma-separated Firebase uids allowed to use the AI. Fails closed:
   unset or empty means every AI call is refused. Must also be set in Vercel.
+- `DISCORD_RECAP_WEBHOOK_URL` — server-only, optional: the channel POST TO DISCORD sends recaps to. Anyone holding
+  it can post there. Only `src/discord/webhook.ts` reads it; never log it, return it or store it in Firestore.
+  Must also be set in Vercel.
 - `NEXT_PUBLIC_FIREBASE_*` — public by design (Firebase web config).
 
 ## Deployment
@@ -74,6 +77,9 @@ src/components/markdown.tsx      safe renderer for AI output (builds React nodes
 src/components/shared/reveal.tsx  blur-until-tapped, for anything the players mustn't read off the screen
 src/lib/claude-update.ts         "Update from Claude": diff a JSON file against the campaign; -write.ts applies it.
                                  File format: docs/UPDATE-FROM-CLAUDE.md (keep in step)
+src/discord/webhook.ts           server-only: posts a reviewed recap to the players' Discord channel
+src/lib/discord-recap.ts         the post's shape and limits; flattens [[Name|label]] to its label
+src/lib/spoiler-check.ts         flags recap sentences close to hidden fields. Blur a new field → add it here too
 src/firebase/                    provider, useCollection/useDoc/useMemoFirebase, non-blocking writes, error emitter
 src/firebase/require-user.ts     server-only auth gate for AI entry points (admin.ts verifies the token)
 src/lib/types.ts                 every Firestore document type
@@ -131,6 +137,11 @@ Spec: `design_handoff_grimlore_directors_cut/README.md` (authoritative; match it
   shadow (`shadow-print-sm/print/print-lg`, offset in spot). No blur shadows.
 - **Glyphs:** Unicode only for content types (`GLYPH` in `src/lib/pages.ts`); lucide for functional icons.
 - **Motion:** nearly none: only the transitions the spec lists, all dropped under `prefers-reduced-motion`.
+- **Small screens:** three layouts. Phone (below `md`, 768px): one-row header with search behind a button.
+  Tablet (up to 1099px): co-pilot in a sheet, party dock scrolls sideways, palette and theme in the campaign
+  menu. Laptop (1100px up): the spec's design; keep it unchanged. Two extra Tailwind variants: `touch:` (no
+  mouse: show hover-only buttons, inputs at least 16px or iOS zooms in) and `short:` (a phone on its side, where
+  the Table scrolls). `.tap` gives small text buttons a finger-sized target. Heights use `dvh` and `--header-h`.
 - **Readability:** 11px floor for anything read mid-session (HP, AC, names, AI output).
 
 ## AI conventions

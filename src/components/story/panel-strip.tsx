@@ -23,13 +23,13 @@ type Size = 'sm' | 'lg';
 const SIZES: Record<Size, { grid: string; panel: string; caption: string; word: string }> = {
   sm: {
     grid: 'grid-cols-[repeat(auto-fit,minmax(200px,1fr))]',
-    panel: 'min-h-[320px]',
+    panel: 'min-h-[240px] sm:min-h-[320px]',
     caption: 'text-[16px]',
     word: 'text-[clamp(44px,4.6vw,72px)]',
   },
   lg: {
     grid: 'grid-cols-[repeat(auto-fit,minmax(220px,1fr))]',
-    panel: 'min-h-[380px]',
+    panel: 'min-h-[280px] sm:min-h-[380px]',
     caption: 'text-[17px]',
     word: 'text-[clamp(52px,5.4vw,86px)]',
   },
@@ -124,8 +124,8 @@ function BeatsEditor({
         {fromCopilot ? `${GLYPH.copilot} Co-pilot draft · edit, then save` : 'Edit panels'}
       </MonoLabel>
       {beats.map((b, i) => (
-        <div key={i} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 items-start">
-          <div className="flex border-[1.5px] border-ink" role="group" aria-label={`Panel ${i + 1} kind`}>
+        <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto] gap-3 items-start">
+          <div className="justify-self-start flex border-[1.5px] border-ink" role="group" aria-label={`Panel ${i + 1} kind`}>
             {(['image', 'word'] as const).map(k => (
               <button
                 key={k}
@@ -138,7 +138,8 @@ function BeatsEditor({
               </button>
             ))}
           </div>
-          <div className="flex flex-col gap-2">
+          {/* On a phone the text takes its own line under the kind and remove buttons. */}
+          <div className="max-sm:order-last max-sm:col-span-2 flex flex-col gap-2">
             <textarea
               value={b.caption}
               onChange={e => set(i, { caption: e.target.value })}
@@ -305,7 +306,7 @@ export function IssueStrip({ issue, size = 'sm' }: { issue: WithId<Session>; siz
       <button
         type="button"
         onClick={() => setEditing({ beats, fromCopilot: false })}
-        className="self-end font-mono font-bold text-[11px] tracking-[0.16em] text-mute hover:text-ink"
+        className="tap self-end font-mono font-bold text-[11px] tracking-[0.16em] text-mute hover:text-ink"
       >
         EDIT PANELS
       </button>

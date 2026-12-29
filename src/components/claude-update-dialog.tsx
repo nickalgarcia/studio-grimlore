@@ -143,7 +143,7 @@ export function ClaudeUpdateDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-4xl max-h-[88vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-4xl max-h-[88dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="uppercase">Update from Claude</DialogTitle>
           <DialogDescription>
@@ -187,7 +187,7 @@ export function ClaudeUpdateDialog({
                 id="claude-update-text"
                 value={text}
                 onChange={e => { setText(e.target.value); setFileName(null); setError(null); }}
-                className="min-h-[180px] font-mono text-[12px]"
+                className="min-h-[180px] font-mono text-[12px] touch:text-[16px]"
               />
               <p className="text-[13px] text-mute">
                 The preview shows secrets in full, so turn the screen away from your players.
