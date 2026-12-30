@@ -114,6 +114,8 @@ anything without a rule, which surfaces as a "permission" error.
   turn by id, monotonic `seq` tiebreak.
 - Both hooks live in `CampaignScope` (campaign-provider.tsx), which is keyed by campaign id: switching
   campaigns remounts them, so hydrate-once never mixes two campaigns' state. Don't remove the key.
+- `activeParty` (campaign provider) is the PCs in play; `codex.raw.characters` is everyone, including those sitting
+  out (`character.away`). Tonight and the next session use the first; the past (mentions, recaps, export) the second.
 - END SESSION order matters: create the session doc first (abort on failure), then archive, then reset
   `liveSession/current` with `startedAt: deleteField()`.
 - `grid-rows-[minmax(0,1fr)]` on the Table's body keeps the party dock on screen.

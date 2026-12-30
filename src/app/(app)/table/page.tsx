@@ -35,7 +35,7 @@ export default function TablePage() {
 function Table() {
   const router = useRouter();
   const params = useSearchParams();
-  const { live, nextIssueNumber, scene, combat, codex } = useCampaign();
+  const { live, nextIssueNumber, scene, combat, activeParty } = useCampaign();
   const narrow = useMediaQuery('(max-width: 1099px)');
 
   // Co-pilot open: remembered per browser; storage that throws is ignored.
@@ -138,7 +138,7 @@ function Table() {
             <SheetTitle>Set up combat</SheetTitle>
             <SheetDescription>Add combatants, roll initiative and track HP and conditions.</SheetDescription>
           </SheetHeader>
-          <CombatTracker combat={combat} characters={codex.raw.characters ?? []} />
+          <CombatTracker combat={combat} characters={activeParty ?? []} />
         </SheetContent>
       </Sheet>
 

@@ -49,15 +49,15 @@ function HpEdit({ c }: { c: WithId<Character> }) {
 }
 
 /**
- * The whole party across the bottom, every plate in view: one column per PC,
+ * The whole party in play across the bottom, every plate in view: one column per PC,
  * so seven fit without scrolling (review item U4). Eight and up wrap.
  *
  * Below laptop width seven columns can't hold a name, so it becomes one row that
  * scrolls sideways and follows whoever's turn it is.
  */
 export function PartyDock() {
-  const { codex, combat, live } = useCampaign();
-  const party = codex.raw.characters ?? [];
+  const { activeParty, combat, live } = useCampaign();
+  const party = activeParty ?? [];
   const activeName = combat.active?.type === 'player' ? combat.active.name : null;
 
   // scrollLeft, not scrollIntoView, which would also scroll the page. A no-op

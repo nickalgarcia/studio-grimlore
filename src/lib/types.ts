@@ -88,6 +88,11 @@ export type Character = {
   look?: string;
   /** Issue number of this PC's last spotlight. Prep flags them OVERDUE after 5. */
   lastSpotlightSession?: number;
+  /**
+   * Their player has stopped coming. Keeps the page and history but leaves them
+   * out of the party in play: see `activeParty` in campaign-provider.tsx.
+   */
+  away?: boolean;
 };
 
 export type NpcStatus = 'Active' | 'Inactive' | 'Dead' | 'Unknown';
