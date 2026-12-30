@@ -38,7 +38,8 @@ No test runner yet.
   unset or empty means every AI call is refused. Must also be set in Vercel.
 - `DISCORD_WEBHOOK_KEY` — server-only, optional: encrypts the campaigns' Discord webhook addresses (`openssl rand -base64 32`).
   Must also be set in Vercel, with the same value, or addresses connected in one place won't open in the other.
-  Each campaign has its own webhook, pasted into the POST TO DISCORD dialog and saved sealed in `campaign.discord`;
+  Each campaign has its own webhooks, pasted into the POST TO DISCORD and POST A JOB dialogs and saved sealed in
+  `campaign.discord` (recaps, a text channel) and `campaign.discordJobs` (jobs, a forum channel);
   there is no shared fallback. Anyone holding a plain address can post there: never log it, return it or store it
   unsealed. Only `src/discord/` handles it.
 - `NEXT_PUBLIC_FIREBASE_*` — public by design (Firebase web config).
@@ -79,8 +80,11 @@ src/components/markdown.tsx      safe renderer for AI output (builds React nodes
 src/components/shared/reveal.tsx  blur-until-tapped, for anything the players mustn't read off the screen
 src/lib/claude-update.ts         "Update from Claude": diff a JSON file against the campaign; -write.ts applies it.
                                  File format: docs/UPDATE-FROM-CLAUDE.md (keep in step)
-src/discord/webhook.ts           server-only: connects a campaign's Discord webhook, posts reviewed recaps to it
+src/discord/webhook.ts           server-only: connects a campaign's Discord webhook, posts reviewed recaps and jobs to it
 src/discord/seal.ts              server-only: encrypts webhook addresses, bound to their user and campaign
+src/components/prep/post-job-dialog.tsx  POST A JOB on Prep: a new post in the players' job board, a Discord forum
+src/lib/discord-job.ts           a job's shape and limits
+src/components/shared/spoiler-review.tsx  the spoiler check and its tick, in front of both Discord dialogs
 src/lib/discord-recap.ts         the post's shape and limits; flattens [[Name|label]] to its label
 src/lib/spoiler-check.ts         flags recap sentences close to hidden fields. Blur a new field → add it here too
 src/firebase/                    provider, useCollection/useDoc/useMemoFirebase, non-blocking writes, error emitter

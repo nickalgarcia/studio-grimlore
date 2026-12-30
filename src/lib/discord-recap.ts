@@ -37,6 +37,15 @@ export function hasRawLinks(text: string): boolean {
   return text.includes('[[') || text.includes(']]');
 }
 
+/**
+ * Whether an error says the post may be up anyway. Those messages all say to
+ * check "before you try again", and must stay on screen while the DM edits, or
+ * the warning is gone by the time they post a second copy.
+ */
+export function mayHavePosted(problem: string | null): boolean {
+  return !!problem?.includes('before you try again');
+}
+
 /** What the dialog opens with. Only the title and the recap: never notes, captures or the co-pilot log. */
 export function recapForDiscord(
   issue: Pick<Session, 'title' | 'sessionNumber' | 'recap' | 'summary'>,

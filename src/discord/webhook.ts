@@ -2,10 +2,11 @@ import 'server-only';
 import { z } from 'zod';
 import { FlowInputError } from '@/ai/errors';
 import { seal, unseal } from '@/discord/seal';
+import { isRefusedName, JOB_MAX } from '@/lib/discord-job';
 import { DISCORD_MAX, hasRawLinks } from '@/lib/discord-recap';
 
 /**
- * Connects a campaign to its players' Discord channel, and posts recaps there.
+ * Connects a campaign to its players' Discord channels, and posts recaps and jobs there.
  *
  * Anyone holding a webhook address can post to that channel. The plain address
  * exists only inside these functions: the DM pastes it once, it is checked with
@@ -24,9 +25,17 @@ const DiscordRecapSchema = z.object({
   text: field('recap', DISCORD_MAX.text),
 });
 
+const DiscordJobSchema = z.object({
+  from: z.string().trim().max(JOB_MAX.from, `The name is over Discord's ${JOB_MAX.from} characters.`)
+    .refine(s => !hasRawLinks(s), 'The name still has [[ or ]] in it.')
+    .refine(s => !isRefusedName(s), 'Discord doesn’t allow “Discord” or “Clyde” in the name a post is from.'),
+  title: field('title', JOB_MAX.title),
+  text: field('job', JOB_MAX.text),
+});
+
 const HOSTS = new Set(['discord.com', 'discordapp.com', 'canary.discord.com', 'ptb.discord.com']);
 
-/** Firestore's own ids. Each campaign has its own channel; there is no shared fallback. */
+/** Firestore's own ids. Each campaign has its own channels; there is no shared fallback. */
 function campaignIdOf(id: unknown): string {
   if (typeof id !== 'string' || !/^[A-Za-z0-9]{1,64}$/.test(id)) throw new FlowInputError('That isn’t a campaign Discord can be connected to.');
   return id;
@@ -71,11 +80,13 @@ export async function connect(uid: string, campaignId: unknown, address: unknown
   return { sealed, webhookName: (typeof name === 'string' && name.trim().slice(0, 100)) || 'Unnamed webhook' };
 }
 
-export async function postRecap(uid: string, campaignId: unknown, sealed: unknown, input: unknown): Promise<{ posted: true }> {
-  const parsed = DiscordRecapSchema.safeParse(input);
-  if (!parsed.success) throw new FlowInputError(parsed.error.errors[0]?.message ?? 'Invalid input');
-  const { header, title, text } = parsed.data;
+/** Sends one message. `what` names it in the errors the DM sees. */
+async function send(
+  what: 'recap' | 'job', uid: string, campaignId: unknown, sealed: unknown, body: Record<string, unknown>,
+): Promise<{ posted: true }> {
   const url = webhookUrl(unseal(sealed, uid, campaignIdOf(campaignId)));
+  // An address can point at one thread. A job starts its own, and Discord refuses a post that asks for both.
+  if (what === 'job') url.searchParams.delete('thread_id');
   // Without this Discord answers before it has tried to post, so a refusal looks like success.
   url.searchParams.set('wait', 'true');
 
@@ -84,29 +95,58 @@ export async function postRecap(uid: string, campaignId: unknown, sealed: unknow
     res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        // An embed holds 4,096 characters; a plain message only 2,000, less than many recaps.
-        embeds: [{ author: { name: header }, title, description: text, color: 0xff5a2a }],
-        // A recap that quotes "@everyone" must not ping anyone.
-        allowed_mentions: { parse: [] },
-      }),
+      // Text that quotes "@everyone" must not ping anyone.
+      body: JSON.stringify({ ...body, allowed_mentions: { parse: [] } }),
       redirect: 'error',
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),
     });
   } catch (e) {
-    console.error('[postRecap] no answer from Discord:', (e as Error)?.name);
+    console.error(`[post ${what}] no answer from Discord:`, (e as Error)?.name);
     // It may have posted and only the answer got lost, so don't invite a blind retry.
-    throw new FlowInputError('Discord didn’t answer. Check the channel before you try again: the recap may have posted.');
+    throw new FlowInputError(`Discord didn’t answer. Check the channel before you try again: the ${what} may have posted.`);
   }
 
   if (res.ok) return { posted: true };
 
-  console.error('[postRecap] Discord answered', res.status);
+  // Discord's own number for what went wrong. Only the number: the rest of the reply isn't ours to log.
+  const code = await res.json().then((b: { code?: unknown } | null) => b?.code, () => undefined);
+  console.error(`[post ${what}] Discord answered`, res.status, typeof code === 'number' ? code : '');
   if (res.status === 401 || res.status === 403 || res.status === 404) {
     throw new FlowInputError(GONE);
   }
   if (res.status === 429) throw new FlowInputError('Discord is asking us to slow down. Nothing was posted. Try again in a minute.');
   if (res.status >= 500) throw new FlowInputError('Discord is having trouble. Check the channel before you try again.');
-  throw new FlowInputError(`Discord refused the post (error ${res.status}). Nothing was posted.`);
+  const known = typeof code === 'number' ? REFUSALS[code] : undefined;
+  throw new FlowInputError(known ?? `Discord refused the post (error ${res.status}). Nothing was posted.`);
+}
+
+/** Refusals the DM can fix in Discord, by Discord's error code. */
+const REFUSALS: Record<number, string> = {
+  40067: 'This forum requires a tag on every post, and a webhook can’t pick one by name. Turn off “Require people to select tags” in the channel’s settings. Nothing was posted.',
+  220001: 'That webhook belongs to a forum channel, and recaps need a text channel. Connect a different one. Nothing was posted.',
+  220003: 'That webhook’s channel isn’t a forum, and jobs need one. Connect a webhook from your job board. Nothing was posted.',
+};
+
+export async function postRecap(uid: string, campaignId: unknown, sealed: unknown, input: unknown): Promise<{ posted: true }> {
+  const parsed = DiscordRecapSchema.safeParse(input);
+  if (!parsed.success) throw new FlowInputError(parsed.error.errors[0]?.message ?? 'Invalid input');
+  const { header, title, text } = parsed.data;
+  return send('recap', uid, campaignId, sealed, {
+    // An embed holds 4,096 characters; a plain message only 2,000, less than many recaps.
+    embeds: [{ author: { name: header }, title, description: text, color: 0xff5a2a }],
+  });
+}
+
+/** Starts a new post on the job board. Tags are the DM's to set in Discord: a webhook can't change them later. */
+export async function postJob(uid: string, campaignId: unknown, sealed: unknown, input: unknown): Promise<{ posted: true }> {
+  const parsed = DiscordJobSchema.safeParse(input);
+  if (!parsed.success) throw new FlowInputError(parsed.error.errors[0]?.message ?? 'Invalid input');
+  const { from, title, text } = parsed.data;
+  return send('job', uid, campaignId, sealed, {
+    thread_name: title,
+    // Plain text, not an embed, so it reads as the NPC talking.
+    content: text,
+    ...(from ? { username: from } : {}),
+  });
 }
