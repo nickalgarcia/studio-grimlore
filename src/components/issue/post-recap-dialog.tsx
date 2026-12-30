@@ -5,6 +5,7 @@ import { doc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import { postRecapToDiscord } from '@/app/actions';
 import { useCampaign } from '@/components/campaign/campaign-provider';
+import { DiscordChannel } from '@/components/issue/discord-channel';
 import { MonoLabel } from '@/components/shared/section-header';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -94,11 +95,11 @@ function PostForm({
         : null;
 
   const send = async () => {
-    if (posting || fault || !ok) return;
+    if (posting || !activeCampaign?.discord || fault || !ok) return;
     setPosting(true);
     setProblem(null);
     try {
-      const { data, error } = await postRecapToDiscord(await idTokenFor(user), post);
+      const { data, error } = await postRecapToDiscord(await idTokenFor(user), activeCampaign.id, activeCampaign.discord.sealed, post);
       if (!data) {
         setProblem(error ?? 'Could not post to Discord.');
         return;
@@ -122,9 +123,11 @@ function PostForm({
         <MonoLabel className="text-mute">{issueLabel(issue.sessionNumber)}</MonoLabel>
         <DialogTitle>Post to Discord</DialogTitle>
         <DialogDescription>
-          The players see exactly what’s below. Changes here don’t change the recap in the app.
+          The players of {activeCampaign?.name ?? 'this campaign'} see exactly what’s below. Changes here don’t change the recap in the app.
         </DialogDescription>
       </DialogHeader>
+
+      {activeCampaign && <DiscordChannel campaign={activeCampaign} disabled={posting} />}
 
       {issue.discordPostedAt && (
         <p className="text-[16px]">This recap was already posted on {postedOn(issue.discordPostedAt)}. Posting again adds a second message.</p>
@@ -198,7 +201,7 @@ function PostForm({
         <button
           type="button"
           onClick={send}
-          disabled={posting || !!fault || !ok}
+          disabled={posting || !activeCampaign?.discord || !!fault || !ok}
           className="h-10 px-5 inline-flex items-center gap-2 bg-spot text-spot-on font-headline font-black text-[18px] uppercase disabled:opacity-50"
         >
           {posting && <Loader2 className="h-4 w-4 animate-spin" />}

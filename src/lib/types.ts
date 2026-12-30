@@ -24,6 +24,11 @@ export type Campaign = {
   artStyle?: string;
   /** Approved images Gemini copies the look of, at most MAX_STYLE_REFS. */
   styleRefUrls?: string[];
+  /**
+   * The Discord channel this campaign's recaps go to. `sealed` is the webhook
+   * address encrypted by the server (discord/seal.ts); never store it plain.
+   */
+  discord?: { sealed: string; webhookName: string };
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

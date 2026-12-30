@@ -27,7 +27,7 @@ import { draftBeats, type DraftBeatsInput, type DraftBeatsOutput } from '@/ai/fl
 import { draftPage, type DraftPageInput, type DraftPageOutput } from '@/ai/flows/draft-page-flow';
 import { draftArtBrief, type DraftArtBriefInput, type DraftArtBriefOutput } from '@/ai/flows/draft-art-brief-flow';
 
-import { postRecap } from '@/discord/webhook';
+import { connect, postRecap } from '@/discord/webhook';
 import type { DiscordRecap } from '@/lib/discord-recap';
 import { requireUser, authErrorMessage } from '@/firebase/require-user';
 import { FlowInputError } from '@/ai/errors';
@@ -58,15 +58,16 @@ async function gated<T>(
   idToken: string,
   label: string,
   failure: string,
-  run: () => Promise<T>
+  run: (uid: string) => Promise<T>
 ): Promise<Result<T>> {
+  let uid: string;
   try {
-    await requireUser(idToken);
+    uid = await requireUser(idToken);
   } catch (e) {
     return { data: null, error: authErrorMessage(e) };
   }
   try {
-    return { data: await run(), error: null };
+    return { data: await run(uid), error: null };
   } catch (e) {
     if (e instanceof InputError || e instanceof FlowInputError) return { data: null, error: e.message };
     console.error(`[${label}]`, e);
@@ -168,11 +169,24 @@ export async function getArtBriefDraft(
 // call this can post to the players' channel.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Returns only the sealed address and the webhook's name. The client saves them on the campaign. */
+export async function connectDiscord(
+  idToken: string,
+  campaignId: string,
+  address: string
+): Promise<Result<{ sealed: string; webhookName: string }>> {
+  return gated(idToken, 'connectDiscord', 'Could not connect to Discord. Please try again.', uid =>
+    connect(uid, campaignId, address)
+  );
+}
+
 export async function postRecapToDiscord(
   idToken: string,
+  campaignId: string,
+  sealed: string,
   input: DiscordRecap
 ): Promise<Result<{ posted: true }>> {
-  return gated(idToken, 'postRecapToDiscord', 'Could not post to Discord. Please try again.', () =>
-    postRecap(input)
+  return gated(idToken, 'postRecapToDiscord', 'Could not post to Discord. Please try again.', uid =>
+    postRecap(uid, campaignId, sealed, input)
   );
 }

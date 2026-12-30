@@ -9,7 +9,9 @@ it, clears any flagged lines, and posts it to one channel through a Discord webh
 
 | File | Role |
 |---|---|
-| `src/discord/webhook.ts` | Server-only. Reads `DISCORD_RECAP_WEBHOOK_URL`, validates, posts. |
+| `src/discord/webhook.ts` | Server-only. Checks and seals a campaign's webhook address; posts recaps to it. |
+| `src/discord/seal.ts` | Server-only. AES-256-GCM with `DISCORD_WEBHOOK_KEY`, bound to the user and campaign. |
+| `src/components/issue/discord-channel.tsx` | Connect, change or disconnect a campaign's webhook. |
 | `src/lib/discord-recap.ts` | The post's shape and limits; flattens `[[Name\|label]]` to its label. |
 | `src/lib/spoiler-check.ts` | Pure. Flags sentences whose words come close to a hidden field. |
 | `src/components/issue/post-recap-dialog.tsx` | The button and the dialog. |
