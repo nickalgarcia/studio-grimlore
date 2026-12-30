@@ -7,15 +7,14 @@ import { postRecapToDiscord } from '@/app/actions';
 import { useCampaign } from '@/components/campaign/campaign-provider';
 import { DiscordChannel } from '@/components/issue/discord-channel';
 import { MonoLabel } from '@/components/shared/section-header';
-import { Checkbox } from '@/components/ui/checkbox';
+import { SpoilerReview, useSpoilerReview } from '@/components/shared/spoiler-review';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
-  idTokenFor, useDoc, useFirestore, useMemoFirebase, useScenes, useSessionWriter, useUser, type WithId,
+  idTokenFor, useDoc, useFirestore, useMemoFirebase, useSessionWriter, useUser, type WithId,
 } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { DISCORD_MAX, hasRawLinks, recapForDiscord, type DiscordRecap } from '@/lib/discord-recap';
+import { DISCORD_MAX, hasRawLinks, mayHavePosted, recapForDiscord, type DiscordRecap } from '@/lib/discord-recap';
 import { issueLabel } from '@/lib/issues';
-import { spoilerChecker } from '@/lib/spoiler-check';
 import type { Session, SessionPrepState } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -53,40 +52,36 @@ function PostForm({
   setPosting: (p: boolean) => void;
   onDone: () => void;
 }) {
-  const { activeCampaign, codex, threads, issues, prep, prepLoading, prepFailed } = useCampaign();
+  const { activeCampaign, issues } = useCampaign();
   const { user } = useUser();
   const { toast } = useToast();
   const firestore = useFirestore();
   const { updateSession } = useSessionWriter(activeCampaign?.id);
   const [post, setPost] = React.useState<DiscordRecap>(() => recapForDiscord(issue, activeCampaign?.name ?? ''));
   const [problem, setProblem] = React.useState<string | null>(null);
+  // A refusal is about the old webhook, so it goes when a new one is connected.
+  React.useEffect(() => setProblem(null), [activeCampaign?.discord?.sealed]);
+  const edit = (change: Partial<DiscordRecap>) => {
+    setPost({ ...post, ...change });
+    // So does one about the old text.
+    if (!mayHavePosted(problem)) setProblem(null);
+  };
 
-  // Every hidden field the check reads, including this issue's archived prep.
-  const { data: scenes } = useScenes(activeCampaign?.id);
+  // This issue's archived prep. The other hidden fields are read by the check itself.
   const playedRef = useMemoFirebase(() => {
     if (!user || !activeCampaign) return null;
     return doc(firestore, 'users', user.uid, 'campaigns', activeCampaign.id, 'sessionPrep', `s${issue.sessionNumber}`);
   }, [user, firestore, activeCampaign?.id, issue.sessionNumber]);
   const { data: played, isLoading: playedLoading, error: playedError } = useDoc<SessionPrepState>(playedRef);
-
-  const { npcs, factions, characters, locations } = codex.raw;
-  // Still loading and failed to load look the same, and both mean the check has gaps.
-  const partial = !npcs || !factions || !characters || !locations || !threads || !scenes
-    || prepLoading || prepFailed || playedLoading || !!playedError;
-
-  const check = React.useMemo(() => spoilerChecker({
-    npcs: npcs ?? [], factions: factions ?? [], characters: characters ?? [], locations: locations ?? [],
-    threads: threads ?? [], scenes: scenes ?? [],
-    playedScenes: played?.prep?.scenes ?? [],
-    nextScenes: prep?.prep?.scenes ?? [],
-    earlierIssues: issues.filter(i => i.sessionNumber < issue.sessionNumber),
-  }), [npcs, factions, characters, locations, threads, scenes, played, prep, issues, issue.sessionNumber]);
-  const flags = React.useMemo(() => check([post.title, post.text]), [check, post.title, post.text]);
-
-  // The tick is for the lines that were showing: any change to them asks again.
-  const concern = partial || flags.length ? JSON.stringify([partial, flags]) : '';
-  const [cleared, setCleared] = React.useState('');
-  const ok = !concern || cleared === concern;
+  const playedScenes = React.useMemo(() => played?.prep?.scenes ?? [], [played]);
+  const earlierIssues = React.useMemo(
+    () => issues.filter(i => i.sessionNumber < issue.sessionNumber),
+    [issues, issue.sessionNumber],
+  );
+  const review = useSpoilerReview({
+    texts: [post.title, post.text], playedScenes, earlierIssues, incomplete: playedLoading || !!playedError,
+  });
+  const { ok } = review;
 
   const length = post.text.trim().length;
   const fault = !post.title.trim() || !length ? 'The title and the recap both need some text.'
@@ -127,7 +122,7 @@ function PostForm({
         </DialogDescription>
       </DialogHeader>
 
-      {activeCampaign && <DiscordChannel campaign={activeCampaign} disabled={posting} />}
+      {activeCampaign && <DiscordChannel campaign={activeCampaign} slot="discord" disabled={posting} />}
 
       {issue.discordPostedAt && (
         <p className="text-[16px]">This recap was already posted on {postedOn(issue.discordPostedAt)}. Posting again adds a second message.</p>
@@ -139,7 +134,7 @@ function PostForm({
           <MonoLabel className="text-mute">Title</MonoLabel>
           <input
             value={post.title}
-            onChange={e => setPost({ ...post, title: e.target.value })}
+            onChange={e => edit({ title: e.target.value })}
             maxLength={DISCORD_MAX.title}
             disabled={posting}
             className={cn(field, 'font-semibold text-[18px]')}
@@ -154,7 +149,7 @@ function PostForm({
           </span>
           <textarea
             value={post.text}
-            onChange={e => setPost({ ...post, text: e.target.value })}
+            onChange={e => edit({ text: e.target.value })}
             rows={12}
             disabled={posting}
             className={cn(field, 'text-[17px] leading-[1.5] resize-y')}
@@ -162,39 +157,9 @@ function PostForm({
         </label>
       </div>
 
-      {concern ? (
-        <section aria-label="Possible spoilers" className="border-[1.5px] border-ink p-4 flex flex-col gap-3">
-          {flags.length > 0 && (
-            <>
-              <MonoLabel>Possible spoilers · {flags.length}</MonoLabel>
-              <ul className="flex flex-col gap-3 max-h-[220px] overflow-y-auto">
-                {flags.map((f, i) => (
-                  <li key={i} className="flex flex-col gap-0.5">
-                    <span className="text-[16px]">{f.sentence}</span>
-                    <span className="font-mono text-[11px] tracking-[0.08em] text-mute">CLOSE TO: {f.labels.join(', ')}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {partial && <p className="text-[16px]">The app hasn’t loaded all of your hidden notes, so this check has gaps.</p>}
-          <label className="flex items-start gap-2.5 text-[16px] cursor-pointer">
-            <Checkbox
-              checked={ok}
-              onCheckedChange={c => setCleared(c === true ? concern : '')}
-              disabled={posting}
-              className="mt-1"
-            />
-            I’ve checked, and the players can know all of this.
-          </label>
-        </section>
-      ) : (
-        <p className="text-[15px] text-mute">
-          Nothing matches the wording of your hidden notes. The check can’t catch a secret told in other words, so read it through.
-        </p>
-      )}
+      <SpoilerReview review={review} disabled={posting} />
 
-      <p role="alert" className={cn('text-[16px] text-spot', !(problem || fault) && 'hidden')}>{problem ?? fault}</p>
+      <p role="alert" className={cn('text-[16px] text-spot', !(problem || fault) && 'hidden')}>{fault ?? problem}</p>
 
       <div className="flex flex-wrap gap-2 justify-end">
         <button type="button" onClick={onDone} disabled={posting} className={quiet}>CANCEL</button>

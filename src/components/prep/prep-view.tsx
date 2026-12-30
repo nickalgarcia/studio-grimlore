@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useCampaign } from '@/components/campaign/campaign-provider';
 import { GenerateArtDialog } from '@/components/art/generate-art-dialog';
+import { JobBoard } from '@/components/prep/post-job-dialog';
 import { PrepDraftDialog } from '@/components/prep/prep-draft-dialog';
 import { ImageSlot } from '@/components/shared/image-slot';
 import { MonoLabel, SectionHeader } from '@/components/shared/section-header';
@@ -534,6 +535,9 @@ export function PrepView() {
           )}
         </>
       )}
+
+      {/* Outside the prep check: jobs go up between sessions, often before the next prep exists. */}
+      <JobBoard />
 
       <PrepDraftDialog open={drafting} onOpenChange={setDrafting} />
     </div>

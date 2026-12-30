@@ -29,6 +29,8 @@ export type Campaign = {
    * address encrypted by the server (discord/seal.ts); never store it plain.
    */
   discord?: { sealed: string; webhookName: string };
+  /** The same, for the players' job board: a webhook on a Discord forum channel. */
+  discordJobs?: { sealed: string; webhookName: string };
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

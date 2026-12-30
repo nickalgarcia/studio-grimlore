@@ -183,10 +183,13 @@ const pairKey = (a: number, b: number) => (a < b ? `${a}:${b}` : `${b}:${a}`);
  * A name alone never counts, or every sentence about an NPC with a secret
  * would be flagged and the DM would learn to tick past them.
  *
+ * `speaker` is who the text is from, when it is in someone's own voice. "I need
+ * a forged seal" never names Odo, so his name counts as part of every sentence.
+ *
  * Reading the campaign is the slow part, so it happens once here; the function
  * returned is cheap enough to run on every keystroke.
  */
-export function spoilerChecker(sources: SpoilerSources): (texts: readonly string[]) => SpoilerFlag[] {
+export function spoilerChecker(sources: SpoilerSources): (texts: readonly string[], speaker?: string) => SpoilerFlag[] {
   const named: Named[] = [...sources.npcs, ...sources.factions, ...sources.locations, ...sources.characters];
   const names = new Set(named.flatMap(n => [n.name, ...(n.aliases ?? [])]).flatMap(n => [...words(n)]));
   const open = new Set(openTexts(sources).flatMap(t => [...words(t)]));
@@ -206,11 +209,15 @@ export function spoilerChecker(sources: SpoilerSources): (texts: readonly string
     });
   });
 
-  return texts => {
+  return (texts, speaker = '') => {
     const flags: SpoilerFlag[] = [];
+    // Only the names: "the Forger" after one must not count as a word in every sentence.
+    const speakerNames = [...words(speaker)].filter(w => names.has(w));
+    const speakerIs = namesIn(speaker);
     for (const sentence of texts.flatMap(sentences)) {
-      const mine = words(sentence);
+      const mine = new Set([...words(sentence), ...speakerNames]);
       const who = namesIn(sentence);
+      for (const [i, as] of speakerIs) who.set(i, new Set([...(who.get(i) ?? []), ...as]));
       const said = wording(sentence);
       const labels = new Set<string>();
       for (const h of hidden) {
