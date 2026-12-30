@@ -28,7 +28,7 @@ import { refKey } from '@/lib/mentions';
 import { buildPageModel, excerptsFor, relatedRefs, type PageModel, type Tone } from '@/lib/page-model';
 import { DISPLAY_KIND, GLYPH, glyphFor, issueHref, pageHref, type PageKind } from '@/lib/pages';
 import { cn } from '@/lib/utils';
-import type { CodexEntry, CodexKind, Faction, MentionKind, MentionRef } from '@/lib/types';
+import type { Character, CodexEntry, CodexKind, Faction, MentionKind, MentionRef } from '@/lib/types';
 
 const TONE: Record<Tone, string> = { spot: 'text-spot', sand: 'text-sand', mute: 'text-mute' };
 
@@ -82,6 +82,19 @@ function PageActions({ kind, id, entry, name }: { kind: PageKind; id: string; en
   const { activeCampaign, codex, latestIssue } = useCampaign();
   const putOnStage = usePutOnStage(activeCampaign, latestIssue?.sessionNumber ?? 0);
   const { deleteThread } = useThreadWriter(activeCampaign?.id);
+  const write = useEntityWriter(activeCampaign?.id);
+  const away = kind === 'party' && !!(entry?.source as Character | undefined)?.away;
+
+  const toggleAway = async () => {
+    try {
+      await write('party', id, { away: !away });
+      toast(away
+        ? { title: `${name} is back in the party` }
+        : { title: `${name} is sitting out`, description: 'Off the Table and out of Prep. Their page and history stay.' });
+    } catch {
+      toast({ variant: 'destructive', title: 'Not saved', description: 'Try again.' });
+    }
+  };
   const [editInitial, setEditInitial] = React.useState<Record<string, unknown> | null>(null);
 
   const remove = async () => {
@@ -111,6 +124,9 @@ function PageActions({ kind, id, entry, name }: { kind: PageKind; id: string; en
       )}
       {kind === 'npc' && entry && (
         <button type="button" className={actionButton} onClick={() => putOnStage(entry)}>PUT ON STAGE</button>
+      )}
+      {kind === 'party' && entry && (
+        <button type="button" className={actionButton} onClick={() => void toggleAway()}>{away ? 'BRING BACK' : 'SIT OUT'}</button>
       )}
       <AlertDialog>
         <AlertDialogTrigger asChild>

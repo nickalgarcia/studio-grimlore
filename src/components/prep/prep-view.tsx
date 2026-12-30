@@ -254,7 +254,7 @@ function SceneCard({
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function PrepView() {
-  const { activeCampaign, prep: state, threads, lanes, issues, codex, nextIssueNumber } = useCampaign();
+  const { activeCampaign, prep: state, threads, lanes, issues, codex, activeParty, nextIssueNumber } = useCampaign();
   const { patchPrep, setMeta } = usePrepWriter(activeCampaign?.id);
   const { promoteThreads } = useThreadWriter(activeCampaign?.id);
   const { upload, remove } = useImageUpload(activeCampaign?.id);
@@ -304,7 +304,8 @@ export function PrepView() {
     void remove(state?.coverUrl);
   };
 
-  const characters = codex.raw.characters ?? [];
+  const characters = activeParty ?? [];
+  const sittingOut = (codex.raw.characters ?? []).filter(c => c.away);
   const spotlightFor = (name: string) =>
     prep?.characterSpotlights.find(s => s.character.trim().toLowerCase() === name.trim().toLowerCase())?.opportunity;
 
@@ -473,7 +474,7 @@ export function PrepView() {
           )}
 
           {/* ── Spotlights ── */}
-          {characters.length > 0 && (
+          {(characters.length > 0 || sittingOut.length > 0) && (
             <section className="flex flex-col">
               <SectionHeader glyph={GLYPH.person} label="Spotlights" className="mb-2" />
               {characters.map(c => {
@@ -491,6 +492,17 @@ export function PrepView() {
                   </div>
                 );
               })}
+              {sittingOut.length > 0 && (
+                // The way back to their pages, where BRING BACK is.
+                <p className="pt-2.5 text-[16px] text-mute">
+                  Sitting out: {sittingOut.map((c, i) => (
+                    <React.Fragment key={c.id}>
+                      {i > 0 && ', '}
+                      <Link href={pageHref({ kind: 'party', id: c.id })} className="tap underline hover:text-ink">{c.name}</Link>
+                    </React.Fragment>
+                  ))}
+                </p>
+              )}
             </section>
           )}
 

@@ -43,7 +43,8 @@ export function RecapDraft({ issue, autoStart = false }: { issue: WithId<Session
       campaignName: activeCampaign.name,
       sessionNumber: issue.sessionNumber,
       dmNotes: notes.slice(0, 30_000),
-      characters: (codex.raw.characters ?? []).slice(0, 12).map(c => ({ name: c.name, ...(c.class ? { class: c.class } : {}) })),
+      // Someone sitting out now may have played in this one: the notes say so.
+      characters: (codex.raw.characters ?? []).filter(c => !c.away || notes.toLowerCase().includes(c.name.toLowerCase())).slice(0, 12).map(c => ({ name: c.name, ...(c.class ? { class: c.class } : {}) })),
       previousSummary: activeCampaign.aiSummary?.slice(0, 4_000),
       linkNames: linkNames.slice(0, 300),
     });

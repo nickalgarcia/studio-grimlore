@@ -117,7 +117,7 @@ export function buildPageModel(kind: PageKind, source: unknown): PageModel {
       m = {
         name: c.name,
         lede,
-        tags: [...tag('Party'), ...tag(c.class), ...tag(c.species)],
+        tags: [...tag('Party'), ...(c.away ? tag('Sitting out', 'sand') : []), ...tag(c.class), ...tag(c.species)],
         sections: [
           ...section('Backstory', rest), ...section("How they've changed", c.developmentLog, { now: true }),
           ...section('Look', c.look, { forArt: true }),

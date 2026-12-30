@@ -13,7 +13,7 @@ import {
 } from '@/lib/mentions';
 import { buildLanes, type LoomLane } from '@/lib/loom';
 import { pageHref, pageKindOf } from '@/lib/pages';
-import type { Campaign, Npc, Rule, Scene, Session, SessionPrepState, Thread } from '@/lib/types';
+import type { Campaign, Character, Npc, Rule, Scene, Session, SessionPrepState, Thread } from '@/lib/types';
 
 const CAMPAIGN_KEY = 'grimlore.campaign';
 
@@ -37,6 +37,12 @@ export type CampaignContextValue = {
   /** Every entity collection, normalized. */
   codex: UseCodexEntriesResult;
   threads: WithId<Thread>[] | null;
+  /**
+   * The PCs whose players are still coming: use this for anything about tonight
+   * or the next session. `codex.raw.characters` has everyone, for anything
+   * about the past (mentions, recaps, export). Null while loading.
+   */
+  activeParty: WithId<Character>[] | null;
 
   /** Played sessions, oldest first. Issue numbers are their `sessionNumber`s. */
   issues: WithId<Session>[];
@@ -145,6 +151,10 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
 
   const codex = useCodexEntries(activeCampaign);
   const { data: threads } = useThreads(campaignId);
+  const activeParty = React.useMemo(
+    () => codex.raw.characters?.filter(c => !c.away) ?? null,
+    [codex.raw.characters],
+  );
   const { rules, isLoading: rulesLoading } = useRules();
   const { data: scene } = useCurrentScene(campaignId);
 
@@ -162,7 +172,7 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
   const live = useLiveSession(campaignId, {
     campaign: activeCampaign,
     sessions: codex.raw.sessions,
-    characters: codex.raw.characters,
+    characters: activeParty,
     scene,
     onStage,
   });
@@ -207,7 +217,7 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
   // in a profile.
   const value: CampaignContextValue = {
     ...list,
-    codex, threads, issues, latestIssue, nextIssueNumber, prep: prep ?? null, prepLoading, prepFailed: !!prepError,
+    codex, threads, activeParty, issues, latestIssue, nextIssueNumber, prep: prep ?? null, prepLoading, prepFailed: !!prepError,
     scene, onStage, rules, rulesLoading,
     matcher, linkNames, mentions, lanes, live, combat, hrefForEntryId,
   };

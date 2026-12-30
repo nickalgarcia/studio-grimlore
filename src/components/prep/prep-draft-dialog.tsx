@@ -22,7 +22,7 @@ import type { PrepScene, SessionPrepState } from '@/lib/types';
  * part of it is then edited on the Prep screen.
  */
 export function PrepDraftDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { activeCampaign, issues, codex, threads, matcher, nextIssueNumber, prep } = useCampaign();
+  const { activeCampaign, issues, codex, activeParty, threads, matcher, nextIssueNumber, prep } = useCampaign();
   const { user } = useUser();
   const { toast } = useToast();
   const { savePrep } = usePrepWriter(activeCampaign?.id);
@@ -46,7 +46,7 @@ export function PrepDraftDialog({ open, onOpenChange }: { open: boolean; onOpenC
       ...(tone.trim() ? { tone: tone.trim() } : {}),
       ...(extra.trim() ? { extraNotes: extra.trim() } : {}),
       ...(sessionLog ? { sessionLog } : {}),
-      characters: (codex.raw.characters ?? []).slice(0, 12).map(c => ({
+      characters: (activeParty ?? []).slice(0, 12).map(c => ({
         name: c.name, ...(c.class ? { class: c.class } : {}), ...(c.backstory ? { backstory: c.backstory.slice(0, 1_500) } : {}),
       })),
       activeNpcs: (codex.raw.npcs ?? []).filter(n => n.importance === 'Key' || n.wants).slice(0, 40).map(n => ({
