@@ -1,4 +1,5 @@
 import { FieldValue } from "firebase/firestore";
+import type { NpcChat, NpcChatPlace } from "@/lib/npc-chat";
 
 export type SavedConcept = {
   id: string;
@@ -31,6 +32,8 @@ export type Campaign = {
   discord?: { sealed: string; webhookName: string };
   /** The same, for the players' job board: a webhook on a Discord forum channel. */
   discordJobs?: { sealed: string; webhookName: string };
+  /** Where the players can /talk to NPCs (lib/npc-chat.ts). Ids, not secrets. */
+  npcChat?: NpcChatPlace;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -153,6 +156,8 @@ export type Npc = {
   history?: HistoryEntry[];
   /** Other names the recaps use for this NPC, e.g. "Verrin" for "Lady Sabeth Verrin". */
   aliases?: string[];
+  /** What the AI playing them in Discord is given. Written for the players: never copy a hidden field into it. */
+  chat?: NpcChat;
 };
 
 export type Location = {
@@ -309,8 +314,8 @@ export type PrepScene = {
   castIds: string[];
   imageUrl?: string;
   /**
-   * What the Table's scene panels will show once this is staged. Only "Update
-   * from Claude" fills these in; the co-pilot's draft doesn't.
+   * What the Table's scene panels will show once this is staged. "Update from
+   * Claude" fills these in; the co-pilot's draft writes only the secret.
    */
   constraint?: string;
   pressure?: string;

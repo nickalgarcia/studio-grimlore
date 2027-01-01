@@ -2,8 +2,10 @@
 
 import * as React from 'react';
 import { Markdown } from '@/components/markdown';
+import { Reveal } from '@/components/shared/reveal';
 import { MonoLabel } from '@/components/shared/section-header';
 import { GLYPH } from '@/lib/pages';
+import { splitDmOnly } from '@/lib/story-brief';
 import { cn } from '@/lib/utils';
 import type { useLiveSession } from './use-live-session';
 
@@ -21,6 +23,26 @@ const PROMPTS = [
   'A plot hook from here',
   'Overheard in the room',
 ];
+
+/**
+ * A reply. The co-pilot knows the campaign's secrets and the players can see
+ * this screen, so whatever it marks as the DM's stays blurred until tapped.
+ */
+function Reply({ content }: { content: string }) {
+  const { open, hidden } = splitDmOnly(content);
+  const text = 'text-[17px] leading-[1.55]';
+  return (
+    <>
+      {open && <Markdown content={open} className={text} />}
+      {hidden && (
+        <Reveal label="DM only" buttonClassName="text-holo">
+          <Markdown content={hidden} className={text} />
+        </Reveal>
+      )}
+      {!open && !hidden && <span className="font-mono text-[13px] text-holo">…</span>}
+    </>
+  );
+}
 
 /**
  * The AI column: the only holo surface in the app. Hideable from the live
@@ -68,7 +90,7 @@ export function CoPilot({ live, className }: { live: ReturnType<typeof useLiveSe
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-2 flex flex-col gap-4" aria-live="polite">
         {messages.length === 0 && (
           <p className="italic text-[17px] text-mute">
-            It knows the campaign, the scene and who&apos;s on stage. Ask it anything mid-session.
+            It knows the campaign&apos;s story, the scene and who&apos;s on stage. Ask it anything mid-session; secrets in its answers stay blurred until you tap.
           </p>
         )}
         {messages.map(m => (
@@ -79,9 +101,7 @@ export function CoPilot({ live, className }: { live: ReturnType<typeof useLiveSe
           ) : (
             <div key={m.id} className="flex flex-col gap-1">
               <MonoLabel className="text-holo">Co-pilot</MonoLabel>
-              {m.content
-                ? <Markdown content={m.content} className="text-[17px] leading-[1.55]" />
-                : <span className="font-mono text-[13px] text-holo">…</span>}
+              <Reply content={m.content} />
             </div>
           )
         ))}

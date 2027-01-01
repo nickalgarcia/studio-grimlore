@@ -13,6 +13,7 @@ import {
 } from '@/lib/mentions';
 import { buildLanes, type LoomLane } from '@/lib/loom';
 import { pageHref, pageKindOf } from '@/lib/pages';
+import { storyBrief } from '@/lib/story-brief';
 import type { Campaign, Character, Npc, Rule, Scene, Session, SessionPrepState, Thread } from '@/lib/types';
 
 const CAMPAIGN_KEY = 'grimlore.campaign';
@@ -69,6 +70,13 @@ export type CampaignContextValue = {
   linkNames: string[];
   mentions: CampaignMentions;
   lanes: LoomLane[];
+
+  /** The campaign with its secrets, for the DM's own AI only: see lib/story-brief.ts. */
+  story: string;
+  /** While true, `story` has gaps. */
+  storyLoading: boolean;
+  /** Something failed to load, so `story` has gaps that waiting won't fill. */
+  storyIncomplete: boolean;
 
   /** Owned here, not by Table, so `+` capture works from every screen. */
   live: ReturnType<typeof useLiveSession>;
@@ -150,7 +158,7 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
   const campaignId = activeCampaign?.id ?? null;
 
   const codex = useCodexEntries(activeCampaign);
-  const { data: threads } = useThreads(campaignId);
+  const { data: threads, isLoading: threadsLoading } = useThreads(campaignId);
   const activeParty = React.useMemo(
     () => codex.raw.characters?.filter(c => !c.away) ?? null,
     [codex.raw.characters],
@@ -169,10 +177,22 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
     return (codex.raw.npcs ?? []).filter(n => ids.has(n.id));
   }, [scene?.onStageNpcIds, codex.raw.npcs]);
 
+  const prepScenes = prep?.prep?.scenes;
+  const { npcs, characters, locations, factions } = codex.raw;
+  const story = React.useMemo(() => storyBrief({
+    npcs: npcs ?? [], characters: characters ?? [], locations: locations ?? [], factions: factions ?? [],
+    threads: threads ?? [], scenes: prepScenes ?? [],
+  }), [npcs, characters, locations, factions, threads, prepScenes]);
+  const storyLoading = codex.isLoading || threadsLoading || prepLoading;
+  // A collection that failed has no data; an empty one has an empty list.
+  const storyIncomplete = !!campaignId && !storyLoading
+    && (!npcs || !characters || !locations || !factions || !threads || !!prepError);
+
   const live = useLiveSession(campaignId, {
     campaign: activeCampaign,
     sessions: codex.raw.sessions,
     characters: activeParty,
+    story,
     scene,
     onStage,
   });
@@ -187,7 +207,6 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
 
   // The matcher is rebuilt only when an entity list changes, not per render;
   // building the detector regex is the only non-trivial cost in the index.
-  const { npcs, characters, locations, factions } = codex.raw;
   const targets = React.useMemo(
     () => mentionTargets({ npcs, characters, locations, factions, threads }),
     [npcs, characters, locations, factions, threads],
@@ -219,7 +238,7 @@ function CampaignScope({ list, children }: { list: ListState; children: React.Re
     ...list,
     codex, threads, activeParty, issues, latestIssue, nextIssueNumber, prep: prep ?? null, prepLoading, prepFailed: !!prepError,
     scene, onStage, rules, rulesLoading,
-    matcher, linkNames, mentions, lanes, live, combat, hrefForEntryId,
+    matcher, linkNames, mentions, lanes, story, storyLoading, storyIncomplete, live, combat, hrefForEntryId,
   };
 
   return <CampaignContext.Provider value={value}>{children}</CampaignContext.Provider>;

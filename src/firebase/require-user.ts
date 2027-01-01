@@ -23,7 +23,7 @@ export class AuthError extends Error {
  * Fails closed: unset or empty means nobody. A valid token only proves someone
  * has *an* account in this Firebase project, and this app has one owner.
  */
-function allowedUids(): Set<string> {
+export function allowedUids(): Set<string> {
   return new Set(
     (process.env.ALLOWED_UIDS ?? '').split(',').map(s => s.trim()).filter(Boolean)
   );

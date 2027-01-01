@@ -42,6 +42,9 @@ No test runner yet.
   `campaign.discord` (recaps, a text channel) and `campaign.discordJobs` (jobs, a forum channel);
   there is no shared fallback. Anyone holding a plain address can post there: never log it, return it or store it
   unsealed. Only `src/discord/` handles it.
+- `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, `FIREBASE_SERVICE_ACCOUNT` — server-only, optional: for NPCs the players
+  /talk to in Discord. The last is a Google service account key (the JSON, or base64 of it) with only the
+  "Cloud Datastore User" role; it skips `firestore.rules`, so only `src/firebase/admin-firestore.ts` reads it.
 - `NEXT_PUBLIC_FIREBASE_*` — public by design (Firebase web config).
 
 ## Deployment
@@ -65,6 +68,7 @@ src/lib/art.ts                   art kinds, aspect ratios, default style (client
 src/components/art/              Generate dialog (any ImageSlot's GENERATE button) and Art direction dialog
 src/ai/anthropic-client.ts       callClaude / callClaudeJson, CLAUDE_MODEL
 src/ai/flows/*.ts                one file per AI feature: zod schema + prompt builder
+src/lib/story-brief.ts           the campaign as one text, secrets included, for the Table co-pilot and the prep draft only
 src/components/campaign/campaign-provider.tsx  shared data for every route: campaigns, codex, threads, mentions, live session
 src/components/shell/            header, command-bar (search + `+` capture; replaced the ⌘K Spotlight)
 src/components/table/            live console: use-live-session, use-combat, turn strip, scene column, co-pilot, dock
@@ -85,6 +89,10 @@ src/discord/seal.ts              server-only: encrypts webhook addresses, bound 
 src/components/prep/post-job-dialog.tsx  POST A JOB on Prep: a new post in the players' job board, a Discord forum
 src/lib/discord-job.ts           a job's shape and limits
 src/components/shared/spoiler-review.tsx  the spoiler check and its tick, in front of both Discord dialogs
+src/app/api/discord/route.ts     where Discord sends /talk; checks Discord's signature, answers "thinking", then replies
+src/discord/npc-chat.ts          server-only: who answers in a channel, reply limits, the log. src/discord/bot.ts calls Discord
+src/ai/flows/npc-chat-flow.ts    an NPC's prompt. It gets `npc.chat` and nothing else from the campaign; keep it that way
+src/components/page/npc-chat-dialog.tsx  DISCORD CHAT on an NPC's page: settings, a try-out, channels, conversations
 src/lib/discord-recap.ts         the post's shape and limits; flattens [[Name|label]] to its label
 src/lib/spoiler-check.ts         flags recap sentences close to hidden fields. Blur a new field → add it here too
 src/firebase/                    provider, useCollection/useDoc/useMemoFirebase, non-blocking writes, error emitter
@@ -101,6 +109,9 @@ Everything lives under `users/{uid}/`:
 - `campaigns/{campaignId}` with subcollections: `characters`, `npcs`, `factions`, `locations`,
   `sessions`, `scenes`, `threads`, `combatState`, `sessionPrep`, `liveSession/current`.
   Rules also exist for `plotHooks`, `encounterIdeas`, `npcConcepts`, which no current code uses.
+
+`npcs/{id}` also has `chatPlayers`, `chatTotals` and `chatLog`, written and read only by the server
+(`src/discord/npc-chat.ts`). They have no rules on purpose: the browser gets the log through an action.
 
 Adding a collection = add the type to `types.ts`, copy an existing rules block (including the
 `campaignId == campaignId` check), and tell the owner the rules need deploying. Firestore default-denies
@@ -163,6 +174,12 @@ Spec: `design_handoff_grimlore_directors_cut/README.md` (authoritative; match it
   request sends the picture itself instead of the brief, style and places. The route fetches reference images
   itself and only from the caller's own `users/{uid}/` Storage folder; keep that check.
 - Each flow owns a Zod input schema. Give every string/array a `.max()`; inputs are paid for per token.
+- The story brief (`src/lib/story-brief.ts`) holds every secret. Only the Table co-pilot and the prep draft get it. Never
+  send it to a feature whose output the players read or see: recaps, panels, the campaign summary, page drafts, art,
+  Discord. It comes from the campaign's own documents; no story goes in code or prompts, because the repo is public.
+- The co-pilot's system prompt is two blocks. The first (story, past sessions) is cached for an hour; the current scene
+  goes in the second. Anything that changes during play and lands in the first makes every question cost full price.
+- The co-pilot puts secrets under a `DM ONLY` line, which the Table blurs. A prep draft puts them in a scene's `secret`.
 - Render model output with `<Markdown>`, never `dangerouslySetInnerHTML`.
 
 ## Security rules for any change
@@ -171,6 +188,8 @@ Spec: `design_handoff_grimlore_directors_cut/README.md` (authoritative; match it
   before spending tokens. Server actions take `idToken` as their first argument and run their body
   through `gated()` in `actions.ts`, which calls `requireUser()` (`src/firebase/require-user.ts`);
   clients pass `await idTokenFor(user)`. Routes call `requireUser()` directly.
+- One exception: `/api/discord` is called by Discord for players who have no account. Its gate is Discord's
+  signature (`isFromDiscord`), before anything else, and every AI call behind it is counted first (`takeReply`).
 - Only `src/app/actions.ts` carries `'use server'`. Don't add the directive to flow files: every
   exported async function in such a file becomes a public endpoint.
 - No secrets in client code, logs returned to the browser, or commits. Don't read or echo `.env*`.

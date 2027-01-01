@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     return new Response(parsed.error.errors[0]?.message ?? 'Invalid input', { status: 400 });
   }
 
-  const systemPrompt = buildCampaignSystemPrompt(parsed.data.campaignContext);
+  const { campaign, tonight } = buildCampaignSystemPrompt(parsed.data.campaignContext);
 
   const headers = {
     ...getAnthropicHeaders(),
@@ -42,7 +42,12 @@ export async function POST(req: NextRequest) {
         model: CLAUDE_MODEL,
         max_tokens: 1024,
         temperature: 0.75,
-        system: [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }],
+        // An hour, not the default five minutes: questions at the table come
+        // further apart than that, and each miss pays for the whole story again.
+        system: [
+          { type: 'text', text: campaign, cache_control: { type: 'ephemeral', ttl: '1h' } },
+          { type: 'text', text: tonight },
+        ],
         messages: parsed.data.messages,
         stream: true,
       }),

@@ -22,7 +22,7 @@ import type { PrepScene, SessionPrepState } from '@/lib/types';
  * part of it is then edited on the Prep screen.
  */
 export function PrepDraftDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { activeCampaign, issues, codex, activeParty, threads, matcher, nextIssueNumber, prep } = useCampaign();
+  const { activeCampaign, issues, activeParty, threads, matcher, nextIssueNumber, prep, story, storyLoading, storyIncomplete } = useCampaign();
   const { user } = useUser();
   const { toast } = useToast();
   const { savePrep } = usePrepWriter(activeCampaign?.id);
@@ -34,7 +34,7 @@ export function PrepDraftDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const [busy, setBusy] = React.useState(false);
 
   const draft = async () => {
-    if (!activeCampaign || !goals.trim()) return;
+    if (!activeCampaign || !goals.trim() || storyLoading) return;
     setBusy(true);
     const sessionLog = [...issues].reverse().slice(0, 8)
       .map(s => `Session ${s.sessionNumber}: ${recapOf(s)}`).join('\n\n').slice(0, 24_000);
@@ -47,11 +47,9 @@ export function PrepDraftDialog({ open, onOpenChange }: { open: boolean; onOpenC
       ...(extra.trim() ? { extraNotes: extra.trim() } : {}),
       ...(sessionLog ? { sessionLog } : {}),
       characters: (activeParty ?? []).slice(0, 12).map(c => ({
-        name: c.name, ...(c.class ? { class: c.class } : {}), ...(c.backstory ? { backstory: c.backstory.slice(0, 1_500) } : {}),
+        name: c.name, ...(c.class ? { class: c.class } : {}),
       })),
-      activeNpcs: (codex.raw.npcs ?? []).filter(n => n.importance === 'Key' || n.wants).slice(0, 40).map(n => ({
-        name: n.name, description: [n.wants, n.description].filter(Boolean).join(' — ').slice(0, 1_000),
-      })),
+      ...(story ? { story } : {}),
       ...(activeCampaign.aiSummary ? { campaignSummary: activeCampaign.aiSummary.slice(0, 4_000) } : {}),
       openThreads: (threads ?? []).filter(t => t.status !== 'cold').slice(0, 40).map(t => ({ id: t.id, title: t.title, status: t.status })),
     });
@@ -68,6 +66,7 @@ export function PrepDraftDialog({ open, onOpenChange }: { open: boolean; onOpenC
         .map(name => matcher.resolveLink(name))
         .filter(r => r && (r.kind === 'npc' || r.kind === 'party'))
         .map(r => r!.id))],
+      ...(s.secret ? { secret: s.secret } : {}),
     }));
     const { scenes: _drafted, ...rest } = data;
     const next: NonNullable<SessionPrepState['prep']> = { ...rest, scenes, done: [] };
@@ -105,6 +104,11 @@ export function PrepDraftDialog({ open, onOpenChange }: { open: boolean; onOpenC
             <Label htmlFor="pd-extra">Anything else</Label>
             <Textarea id="pd-extra" rows={2} value={extra} onChange={e => setExtra(e.target.value)} placeholder="Absences, pacing, things to avoid" />
           </div>
+          {storyIncomplete && (
+            <p role="alert" className="text-[16px] text-spot">
+              Some of the campaign didn’t load, so the draft may contradict it. Reload the page first, or draft anyway and read it closely.
+            </p>
+          )}
         </div>
         <DialogFooter className="gap-2">
           <button type="button" onClick={() => onOpenChange(false)} disabled={busy} className="h-10 px-4 border-[1.5px] border-line2 font-mono font-bold text-[12px] tracking-[0.14em]">
@@ -113,7 +117,8 @@ export function PrepDraftDialog({ open, onOpenChange }: { open: boolean; onOpenC
           <button
             type="button"
             onClick={draft}
-            disabled={busy || !goals.trim()}
+            // A draft from half-loaded pages would contradict the ones it never saw.
+            disabled={busy || storyLoading || !goals.trim()}
             className="h-10 px-4 inline-flex items-center gap-2 bg-holo text-bg font-mono font-bold text-[12px] tracking-[0.14em] disabled:opacity-50"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}

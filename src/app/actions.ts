@@ -27,9 +27,13 @@ import { draftBeats, type DraftBeatsInput, type DraftBeatsOutput } from '@/ai/fl
 import { draftPage, type DraftPageInput, type DraftPageOutput } from '@/ai/flows/draft-page-flow';
 import { draftArtBrief, type DraftArtBriefInput, type DraftArtBriefOutput } from '@/ai/flows/draft-art-brief-flow';
 
+import { npcReply, type NpcReplyInput } from '@/ai/flows/npc-chat-flow';
+import { listServers } from '@/discord/bot';
+import { readChatLog, resetChat, syncTalk } from '@/discord/npc-chat';
 import { connect, postJob, postRecap } from '@/discord/webhook';
 import type { DiscordJob } from '@/lib/discord-job';
 import type { DiscordRecap } from '@/lib/discord-recap';
+import type { DiscordServer, NpcChatLogEntry } from '@/lib/npc-chat';
 import { requireUser, authErrorMessage } from '@/firebase/require-user';
 import { FlowInputError } from '@/ai/errors';
 
@@ -201,4 +205,33 @@ export async function postJobToDiscord(
   return gated(idToken, 'postJobToDiscord', 'Could not post to Discord. Please try again.', uid =>
     postJob(uid, campaignId, sealed, input)
   );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NPCs the players talk to in Discord. These are the DM's side of it; the
+// players' messages come in through app/api/discord, with its own gate.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** A reply in the app, for trying an NPC out. Nothing is counted or kept. */
+export async function tryNpcReply(idToken: string, input: NpcReplyInput): Promise<Result<{ answer: string }>> {
+  return gated(idToken, 'tryNpcReply', 'They didn’t answer. Please try again.', () => npcReply(input));
+}
+
+export async function getDiscordServers(idToken: string): Promise<Result<{ servers: DiscordServer[]; inviteUrl: string }>> {
+  return gated(idToken, 'getDiscordServers', 'Could not ask Discord for your servers. Please try again.', () => listServers());
+}
+
+/** Call after saving an NPC's chat settings or channels: shows or hides /talk to match, and clears it from a server just left. */
+export async function syncTalkCommand(
+  idToken: string, campaignId: string, leftGuildId?: string
+): Promise<Result<{ visible: boolean; leftBehind: boolean }>> {
+  return gated(idToken, 'syncTalkCommand', 'Could not update /talk in Discord. Please try again.', uid => syncTalk(uid, campaignId, leftGuildId));
+}
+
+export async function getNpcChatLog(idToken: string, campaignId: string, npcId: string): Promise<Result<NpcChatLogEntry[]>> {
+  return gated(idToken, 'getNpcChatLog', 'Could not load the conversations. Please try again.', uid => readChatLog(uid, campaignId, npcId));
+}
+
+export async function resetNpcChat(idToken: string, campaignId: string, npcId: string): Promise<Result<{ reset: true }>> {
+  return gated(idToken, 'resetNpcChat', 'Could not reset the replies. Please try again.', uid => resetChat(uid, campaignId, npcId));
 }

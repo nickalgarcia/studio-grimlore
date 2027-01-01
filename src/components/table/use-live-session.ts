@@ -28,6 +28,8 @@ export type LiveSessionContext = {
   campaign: Campaign | null;
   sessions: (Session & { id: string })[] | null;
   characters: (Character & { id: string })[] | null;
+  /** The campaign with its secrets (lib/story-brief.ts). */
+  story: string;
   /** The room the party is in, so the co-pilot answers about this scene. */
   scene?: Scene | null;
   onStage?: Npc[];
@@ -58,7 +60,7 @@ export type EndSessionInput = {
  */
 export function useLiveSession(
   campaignId: string | null,
-  { campaign, sessions, characters, scene, onStage }: LiveSessionContext,
+  { campaign, sessions, characters, story, scene, onStage }: LiveSessionContext,
 ) {
   const { toast } = useToast();
   const { user } = useUser();
@@ -183,14 +185,20 @@ export function useLiveSession(
       sessionNumber: sessions?.[0]?.sessionNumber,
       sessionLog: sessionLog || undefined,
       ...(where ? { currentLocation: where } : {}),
-      characters: characters?.slice(0, 8).map(c => ({
-        name: c.name, class: c.class, species: c.species, backstory: c.backstory,
-      })),
+      // Names only: the story has their backstories.
+      characters: characters?.slice(0, 8).map(c => ({ name: c.name, class: c.class, species: c.species })),
+      ...(story ? { story } : {}),
+      ...(scene ? {
+        scene: {
+          constraint: scene.constraint?.slice(0, 2_000), pressure: scene.pressure?.slice(0, 2_000),
+          wayOut: scene.wayOut?.slice(0, 2_000), secret: scene.secret?.slice(0, 4_000),
+        },
+      } : {}),
       ...(onStage?.length ? {
-        activeNpcs: onStage.slice(0, 12).map(n => ({ name: n.name, description: n.description?.slice(0, 300), location: n.location })),
+        activeNpcs: onStage.slice(0, 12).map(n => ({ name: n.name })),
       } : {}),
     };
-  }, [campaign, sessions, characters, scene, onStage]);
+  }, [campaign, sessions, characters, story, scene, onStage]);
 
   const toApiMessages = (msgs: DisplayMessage[]): LiveSessionMessage[] =>
     msgs.map(({ id: _id, ...m }) => m);

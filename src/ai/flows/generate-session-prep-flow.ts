@@ -9,6 +9,7 @@
 import { callClaudeJson } from '@/ai/anthropic-client';
 import { z } from 'zod';
 import { FlowInputError } from '@/ai/errors';
+import { MAX_STORY, STORY_RULES } from '@/lib/story-brief';
 
 export const SessionPrepInputSchema = z.object({
   // Campaign identity
@@ -26,12 +27,9 @@ export const SessionPrepInputSchema = z.object({
   characters: z.array(z.object({
     name: z.string().max(120),
     class: z.string().max(120).optional(),
-    backstory: z.string().max(4_000).optional(),
-  })).max(12).optional(),
-  activeNpcs: z.array(z.object({
-    name: z.string().max(160),
-    description: z.string().max(1_000).optional(),
-  })).max(40).optional(),
+  })).max(12).optional().describe('Who is in the party now. Their backstories are in the story.'),
+  /** Every page, thread and scripted scene, secrets included: lib/story-brief.ts. */
+  story: z.string().max(MAX_STORY).optional(),
   campaignSummary: z.string().max(4_000).optional(),
   /** Unresolved threads, so the prep can pick which to pull by id. */
   openThreads: z.array(z.object({
@@ -69,6 +67,8 @@ export const SessionPrepOutputSchema = z.object({
     where: z.string(),
     beat: z.string(),
     cast: z.array(z.string()),
+    /** What only the DM knows about the scene. Prep names it without showing it, and the Table blurs it. */
+    secret: z.string().optional(),
   })),
 });
 export type SessionPrepOutput = z.infer<typeof SessionPrepOutputSchema>;
@@ -81,28 +81,18 @@ export async function generateSessionPrep(
 
   const {
     campaignName, campaignDescription, sessionGoals, location,
-    tone, extraNotes, sessionLog, characters, activeNpcs, campaignSummary, openThreads,
+    tone, extraNotes, sessionLog, characters, story, campaignSummary, openThreads,
   } = parsed.data;
 
   const sections: string[] = [`CAMPAIGN: ${campaignName}`];
 
   if (campaignDescription) sections.push(`PREMISE: ${campaignDescription}`);
-  // These caps match what prep-draft-dialog.tsx sends. They used to be far
-  // tighter (800 / 200 / 150), which threw away most of a character's backstory
-  // and the NPC's "wants" before the model ever saw them.
+  if (story) sections.push(`=== THE STORY ===\n${story}\n=== END OF THE STORY ===`);
   if (campaignSummary) sections.push(`STORY SO FAR:\n${campaignSummary.slice(0, 4_000)}`);
   if (sessionLog) sections.push(`RECENT SESSIONS:\n${sessionLog}`);
 
   if (characters?.length) {
-    sections.push(`PLAYER CHARACTERS:\n${characters
-      .map(c => `• ${c.name}${c.class ? ` (${c.class})` : ''}${c.backstory ? `: ${c.backstory.slice(0, 1_500)}` : ''}`)
-      .join('\n')}`);
-  }
-
-  if (activeNpcs?.length) {
-    sections.push(`ACTIVE NPCs:\n${activeNpcs
-      .map(n => `• ${n.name}${n.description ? `: ${n.description.slice(0, 1_000)}` : ''}`)
-      .join('\n')}`);
+    sections.push(`THE PARTY NOW:\n${characters.map(c => `• ${c.name}${c.class ? ` (${c.class})` : ''}`).join('\n')}`);
   }
 
   if (openThreads?.length) {
@@ -123,6 +113,12 @@ The complications should feel organic given recent events.
 Character spotlights must connect to individual backstories.
 Prep reminders should be short punchy notes, not full sentences.
 
+${STORY_RULES}
+- The DM's session goals outrank the script. Where the goals don't say otherwise, build on the script's scenes instead of replacing them.
+- Before you return it, check each scene and complication once more against the secrets and the script, and replace any that conflict.
+
+The players can see the prep screen, and sessionTitle is later posted to them. So in every field except a scene's "secret", write only what the characters could see or already know: describe what happens, not the hidden reason for it, and never hint that a reason is being kept back. Put the hidden reason in that scene's "secret".
+
 Return ONLY this JSON object, nothing else — no preamble, no markdown fences:
 {
   "sessionTitle": "<4-6 word evocative title>",
@@ -141,16 +137,18 @@ Return ONLY this JSON object, nothing else — no preamble, no markdown fences:
   ],
   "prepReminders": ["<short note>", "<short note>", "<short note>", "<short note>"],
   "openThreadsToPull": ["<id from OPEN THREADS>", "<id from OPEN THREADS>"],
-  "newThreads": ["<only if no listed thread fits: a one-sentence new thread>"],
+  "newThreads": [],
   "scenes": [
-    { "role": "open", "title": "<2-5 words>", "where": "<place · time of day>", "beat": "<1-2 sentences>", "cast": ["<names of NPCs or PCs in the scene>"] },
-    { "role": "pressure", "title": "...", "where": "...", "beat": "...", "cast": [] },
-    { "role": "turn", "title": "...", "where": "...", "beat": "...", "cast": [] },
-    { "role": "cliffhanger", "title": "...", "where": "...", "beat": "...", "cast": [] }
+    { "role": "open", "title": "<2-5 words>", "where": "<place · time of day>", "beat": "<1-2 sentences>", "cast": ["<names of NPCs or PCs in the scene>"], "secret": "<1-2 sentences only the DM should know, or an empty string>" },
+    { "role": "pressure", "title": "...", "where": "...", "beat": "...", "cast": [], "secret": "..." },
+    { "role": "turn", "title": "...", "where": "...", "beat": "...", "cast": [], "secret": "..." },
+    { "role": "cliffhanger", "title": "...", "where": "...", "beat": "...", "cast": [], "secret": "..." }
   ]
 }
 The four scenes are the issue's script, in order. Scene 1 is the opening scene above, as a card.
-For openThreadsToPull use the ids from OPEN THREADS exactly; put genuinely new threads in newThreads.`;
+For openThreadsToPull use the ids from OPEN THREADS exactly.
+newThreads is usually empty. Add a one-sentence thread only for a question that no thread in THE STORY or
+OPEN THREADS covers, cold ones included. The same mystery in other words, or a part of one, is not new.`;
 
   const result = await callClaudeJson<{
     sessionTitle?: string;
@@ -162,7 +160,7 @@ For openThreadsToPull use the ids from OPEN THREADS exactly; put genuinely new t
     prepReminders?: string[];
     openThreadsToPull?: string[];
     newThreads?: string[];
-    scenes?: Array<{ role?: string; title?: string; where?: string; beat?: string; cast?: string[] }>;
+    scenes?: Array<{ role?: string; title?: string; where?: string; beat?: string; cast?: string[]; secret?: string }>;
   }>({
     system: `You are an expert Dungeon Master helping another DM prepare for their next session.
 Your prep documents are specific, immediately usable, and grounded in the campaign's actual history.
@@ -170,7 +168,8 @@ Be CONCISE — every field should be 1-3 sentences maximum. Brevity is a feature
 Return ONLY valid JSON. No explanation, no markdown fences, no text before or after the JSON object.`,
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.75,
-    max_tokens: 3200,
+    // Cut-off JSON can't be read at all, so leave room for the scenes' secrets.
+    max_tokens: 4500,
   });
 
   return {
@@ -194,6 +193,7 @@ Return ONLY valid JSON. No explanation, no markdown fences, no text before or af
       where: String(sc.where ?? '').slice(0, 160),
       beat: String(sc.beat ?? '').slice(0, 600),
       cast: Array.isArray(sc.cast) ? sc.cast.filter(c => typeof c === 'string').slice(0, 10) : [],
+      ...(typeof sc.secret === 'string' && sc.secret.trim() ? { secret: sc.secret.trim().slice(0, 1_000) } : {}),
     })),
   };
 }
